@@ -1,146 +1,146 @@
 <p align="center">
-  <img src="assets/WinForge.svg" width="96" height="96" alt="Ícone do WinForge: uma bigorna branca com a face laranja">
+  <img src="assets/WinForge.svg" width="96" height="96" alt="WinForge icon: a white anvil with an orange face">
 </p>
 
 # WinForge
 
-[![Versão mais recente](https://img.shields.io/github/v/release/guilhermehenn/winforge?label=vers%C3%A3o)](https://github.com/guilhermehenn/winforge/releases/latest)
-[![Licença GPLv3](https://img.shields.io/badge/licen%C3%A7a-GPLv3-blue)](LICENSE)
-[![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)](#requisitos)
-[![Windows PowerShell 5.1](https://img.shields.io/badge/PowerShell-5.1-5391FE)](#requisitos)
+[![Latest version](https://img.shields.io/github/v/release/guilhermehenn/winforge?label=version)](https://github.com/guilhermehenn/winforge/releases/latest)
+[![GPLv3 license](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
+[![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)](#requirements)
+[![Windows PowerShell 5.1](https://img.shields.io/badge/PowerShell-5.1-5391FE)](#requirements)
 
-**Português** · [English](README.en.md) · [Español](README.es.md)
+**English** · [Português](README.pt-BR.md) · [Español](README.es.md)
 
-Cuide do seu PC com Windows num lugar só: o WinForge limpa, repara, atualiza e avisa antes do problema, numa janela simples ou, para quem prefere, num menu no terminal. Ele pergunta antes do que tem peso e guarda como as coisas eram, para você poder voltar atrás.
+Take care of your Windows PC in one place: WinForge cleans, repairs, updates and warns you before trouble, in a simple window or, if you prefer, a terminal menu. It asks before anything that matters and keeps track of how things were, so you can go back.
 
-[Site](https://usewinforge.com.br) · [**Baixar o WinForge**](https://github.com/guilhermehenn/winforge/releases/latest/download/WinForge.zip) · [Todas as versões](https://github.com/guilhermehenn/winforge/releases) · [O que mudou](CHANGELOG.md)
+[Website](https://usewinforge.com.br/en/) · [**Download WinForge**](https://github.com/guilhermehenn/winforge/releases/latest/download/WinForge.zip) · [All versions](https://github.com/guilhermehenn/winforge/releases) · [What changed (in Portuguese)](CHANGELOG.md)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/guilhermehenn/winforge/main/docs/images/inicio.png" width="820" alt="A tela Início do WinForge, com a nota de saúde do PC e os botões Verificar o PC e Otimizar">
+  <img src="https://raw.githubusercontent.com/guilhermehenn/winforge/main/docs/images/inicio-en.png" width="820" alt="WinForge's Home screen, with the PC health score and the Check PC and Optimize buttons">
 </p>
 
-## Por que o WinForge
+## Why WinForge
 
-- **Tudo num lugar só:** limpeza, reparo do Windows, atualizações, rede, segurança, programas e ajustes, em quatro grupos: Cuidar, Consertar, Proteger e Configurar.
-- **Sem sustos:** o que apaga ou mexe fundo no sistema pergunta antes. Cada ajuste guarda o valor original, e o **Otimizar** cria um ponto de restauração antes de atualizar ou reparar o Windows.
-- **Avisa antes do problema:** um ícone perto do relógio, opcional, avisa quando o disco enche ou dá sinais de falha, a proteção desliga ou falta manutenção.
-- **Usa o próprio Windows:** Windows Update, Microsoft Defender, DISM, SFC, CHKDSK e winget, sem "aceleradores" de outra empresa.
-- **Seus dados ficam no PC:** sem conta e sem telemetria.
+- **Everything in one place:** cleanup, Windows repair, updates, network, security, programs and tweaks, in four groups: Care, Fix, Protect and Configure.
+- **No scares:** anything that deletes or goes deep into the system asks first. Each tweak keeps its original value, and **Optimize** creates a restore point before updating or repairing Windows.
+- **Warns before trouble:** an optional icon near the clock warns when the disk fills up or shows signs of failing, protection turns off or maintenance is due.
+- **Uses Windows' own tools:** Windows Update, Microsoft Defender, DISM, SFC, CHKDSK and winget, with no third-party "boosters".
+- **Your data stays on your PC:** no account and no telemetry.
 
-## Começar
+## Get started
 
-1. Baixe o **WinForge.zip** e extraia a pasta inteira (botão direito > **Extrair tudo**).
-2. Abra o **WinForge-Setup.cmd** e aceite o pedido de Administrador do Windows. O WinForge fica no Menu Iniciar e em **Configurações > Aplicativos**.
-3. Abra o WinForge. No **Início**, a nota de saúde diz como o PC está, e dois botões cuidam do resto:
-   - **Verificar o PC** confere o PC em 11 etapas e corrige num clique o que é seguro;
-   - **Otimizar** tem três níveis: a otimização rápida, em minutos e sem perguntas; a recomendada, para todo mês; e a completa, que também repara o Windows e o disco (pode passar de uma hora). As perguntas vêm no começo, e depois ele segue sozinho.
+1. Download **WinForge.zip** and extract the whole folder (right-click > **Extract All**).
+2. Open **WinForge-Setup.cmd** and accept the Windows administrator prompt. WinForge shows up in the Start menu and in **Settings > Apps**.
+3. Open WinForge. On **Home**, the health score tells you how the PC is doing, and two buttons take care of the rest:
+   - **Check the PC** checks the PC in 11 steps and fixes what is safe with one click;
+   - **Optimize** has three levels: the quick optimization, in minutes and with no questions; the recommended one, for every month; and the full one, which also repairs Windows and the disk (it can take more than an hour). The questions come first, then it carries on by itself.
 
-Prefere sem instalar? Abra o **WinForge.cmd** direto da pasta extraída.
+Rather not install? Open **WinForge.cmd** straight from the extracted folder.
 
-## O que ele faz
+## What it does
 
-| Grupo | Páginas | Por exemplo |
+| Group | Pages | For example |
 |---|---|---|
-| **Cuidar** | Manutenção, Limpeza, Desempenho | Limpeza rápida, análise do espaço, arquivos duplicados, o que abre com o Windows, manutenção agendada |
-| **Consertar** | Reparo, Diagnóstico, Rede | Reparar o Windows (DISM + SFC), CHKDSK, telas azuis com a causa provável, teste de memória, saúde dos discos, reparo da rede e do DNS, a impressão travada |
-| **Proteger** | Segurança, Atualizações | Estado da proteção, auditoria de segurança, chave de recuperação do BitLocker, atualizações do Windows, drivers e programas |
-| **Configurar** | Programas, Ajustes do Windows, Personalização | Instalar e desinstalar programas, backup antes de formatar, 53 ajustes do Windows com perfis prontos |
+| **Care** | Maintenance, Cleanup, Performance | Quick cleanup, disk space analysis, duplicate files, what opens with Windows, scheduled maintenance |
+| **Fix** | Repair, Diagnostics, Network | Repair Windows (DISM + SFC), CHKDSK, blue screens with the likely cause, memory test, disk health, network and DNS repair, stuck printing |
+| **Protect** | Security, Updates | Protection status, security audit, BitLocker recovery key, Windows updates, drivers and programs |
+| **Configure** | Programs, Windows tweaks, Personalization | Install and uninstall programs, backup before formatting, 53 Windows tweaks with ready-made profiles |
 
-E também:
+And also:
 
-- **Monitor na bandeja** (opcional): avisa antes do problema, e o clique no aviso abre a ação certa.
-- **Histórico de mudanças** (em Manutenção): o que o WinForge mudou no PC, com o desfazer do que tem volta.
-- **Três idiomas:** português, inglês e espanhol, seguindo o idioma do Windows (a escolha fica em **Sobre o WinForge > Idioma**).
+- **Tray monitor** (optional): warns before trouble, and clicking the warning opens the right action.
+- **Change history** (in Maintenance): what WinForge changed on the PC, with undo for what can be undone.
+- **Three languages:** Portuguese, English and Spanish, following the Windows language (choose it in **About WinForge > Language**).
 
-## Requisitos
+## Requirements
 
-- Windows 10 ou 11, com o Windows PowerShell 5.1 que já vem nele.
-- A permissão de Administrador para boa parte das ações. O WinForge abre pedindo; sem ela, abre assim mesmo e pede de novo quando uma ação precisa.
-- O Instalador de Aplicativo (winget) para instalar, atualizar e desinstalar programas. Ele vem com o Windows; se faltar, o WinForge oferece repará-lo.
-- Internet só para o que depende dela: as atualizações, os programas, os testes de rede e a busca de uma versão nova.
+- Windows 10 or 11, with the Windows PowerShell 5.1 that comes with it.
+- Administrator rights for many of the actions. WinForge asks for them when it opens; without them, it opens anyway and asks again when an action needs them.
+- App Installer (winget) to install, update and uninstall programs. It comes with Windows; if it is missing, WinForge offers to repair it.
+- Internet only for what depends on it: updates, programs, network tests and checking for a new version.
 
-## Segurança e privacidade
+## Security and privacy
 
 > [!IMPORTANT]
-> Os scripts não são assinados digitalmente, e o Windows pode avisar ao abrir. Baixe só da [página de versões](https://github.com/guilhermehenn/winforge/releases) e, se quiser, confira o zip no PowerShell: o resultado deve ser igual ao SHA-256 publicado na página da versão.
+> The scripts are not digitally signed, and Windows may warn you when opening them. Download only from the [releases page](https://github.com/guilhermehenn/winforge/releases) and, if you want, check the zip in PowerShell: the result must match the SHA-256 published on the version's page.
 >
 > ```powershell
 > Get-FileHash .\WinForge.zip -Algorithm SHA256
 > ```
 
-- **Nada do seu PC é enviado.** O WinForge só vai à internet para procurar uma versão nova e baixar a lista de programas e as datas de suporte do Windows (no GitHub), e nos testes de rede que você pede (velocidade, conectividade e IP público). O resto passa pelas ferramentas do Windows e dos programas: Windows Update, Microsoft Defender, winget, Microsoft Store e os atualizadores dos navegadores.
-- **Nem tudo tem volta:** o que a limpeza apaga e os programas desinstalados não voltam pelo WinForge. Por isso ele pergunta antes.
-- **Os dados do WinForge** (logs, relatórios e históricos) ficam em `%LOCALAPPDATA%\WinForge`. O backup antes de formatar não copia seus arquivos pessoais e guarda as senhas do Wi-Fi em texto: proteja o backup.
+- **Nothing from your PC is sent.** WinForge only goes online to look for a new version and to download the list of programs and the Windows support dates (from GitHub), and for the network tests you ask for (speed, connectivity and public IP). Everything else goes through the tools of Windows and of each program: Windows Update, Microsoft Defender, winget, the Microsoft Store and the browsers' own updaters.
+- **Not everything can be undone:** what cleanup deletes and uninstalled programs do not come back through WinForge. That is why it asks first.
+- **WinForge's data** (logs, reports and history) is kept in `%LOCALAPPDATA%\WinForge`. The backup before formatting does not copy your personal files and keeps the Wi-Fi passwords in plain text: protect the backup.
 
-## Atualizar e desinstalar
+## Update and uninstall
 
-- **Atualizar:** **Sobre o WinForge > Verificar nova versão** baixa a versão nova, confere o SHA-256 e instala com um clique; o WinForge fecha e abre de novo já atualizado. Se algo falhar no meio, os arquivos anteriores voltam. Com o monitor na bandeja ligado, o WinForge avisa quando sai uma versão nova. Vale da 4.0 em diante: de uma versão anterior, instale a versão nova pelo **WinForge-Setup.cmd**.
-- **Desinstalar:** por **Configurações > Aplicativos**, ou abrindo o **WinForge-Setup.cmd** da pasta instalada. Ele pergunta se apaga também os dados em `%LOCALAPPDATA%\WinForge`. Os ajustes do Windows continuam como estão: para voltar ao que era, use antes **Ajustes do Windows > Desfazer ajustes do WinForge**.
+- **Update:** **About WinForge > Check for a new version** downloads the new version, checks its SHA-256 and installs it with one click; WinForge closes and opens again already updated. If something fails midway, the previous files come back. With the tray monitor on, WinForge tells you when a new version is out. This works from 4.0 on: from an earlier version, install the new version with **WinForge-Setup.cmd**.
+- **Uninstall:** from **Settings > Apps**, or by opening **WinForge-Setup.cmd** in the installed folder. It asks whether to also delete the data in `%LOCALAPPDATA%\WinForge`. Windows tweaks stay as they are: to go back, first use **Windows tweaks > Undo WinForge tweaks**.
 
-## Linha de comando
+## Command line
 
 ```powershell
-.\WinForge-Console.cmd                      # menu no terminal
-.\WinForge-Console.cmd -Action Check -Json  # verificação rápida, em JSON
-.\WinForge-Console.cmd -Action Report       # relatório HTML e texto
-.\WinForge-Console.cmd -Language en         # pt, en ou es
+.\WinForge-Console.cmd                      # terminal menu
+.\WinForge-Console.cmd -Action Check -Json  # quick checkup, as JSON
+.\WinForge-Console.cmd -Action Report       # HTML and text report
+.\WinForge-Console.cmd -Language en         # pt, en or es
 ```
 
-A verificação rápida não pede Administrador e diz o resultado no código de saída: 0 tudo em dia, 1 pontos de atenção, 2 algo crítico, 3 não foi possível avaliar.
+The quick checkup does not ask for administrator rights and gives the result in the exit code: 0 all good, 1 items need attention, 2 something critical, 3 could not be checked.
 
-## Perguntas frequentes
+## FAQ
 
 <details>
-<summary><strong>O WinForge deixa o PC mais rápido?</strong></summary>
+<summary><strong>Does WinForge make the PC faster?</strong></summary>
 
-Ele tira o que pesa sem necessidade (temporários, o que abre com o Windows, programas pesando agora), repara o Windows e mantém tudo em dia. Não promete um número de velocidade: o ganho depende de como o PC estava.
+It removes what weighs on the PC for no reason (temporary files, what opens with Windows, programs weighing on it now), repairs Windows and keeps everything up to date. It does not promise a speed number: the gain depends on how the PC was.
 </details>
 
 <details>
-<summary><strong>Ele substitui o antivírus?</strong></summary>
+<summary><strong>Does it replace my antivirus?</strong></summary>
 
-Não. A segurança do WinForge usa o Microsoft Defender do próprio Windows: confere a proteção, atualiza as assinaturas e roda a verificação. Com outro antivírus instalado, as ações do Defender ficam de fora.
+No. WinForge's security uses Windows' own Microsoft Defender: it checks the protection, updates the signatures and runs the scan. With another antivirus installed, the Defender actions are left out.
 </details>
 
 <details>
-<summary><strong>Mudou algo que eu não queria. Como volto?</strong></summary>
+<summary><strong>Something changed that I didn't want. How do I go back?</strong></summary>
 
-Em **Manutenção > Histórico de mudanças**, cada mudança que tem volta tem o desfazer. Para os ajustes do Windows de uma vez, **Ajustes do Windows > Desfazer ajustes do WinForge**. E o ponto de restauração que o Otimizar cria (nos níveis recomendado e completo) volta o sistema pela Restauração do Sistema do Windows.
+In **Maintenance > Change history**, each change that can be undone has its undo. For all Windows tweaks at once, **Windows tweaks > Undo WinForge tweaks**. And the restore point that Optimize creates (at the recommended and full levels) brings the system back through Windows System Restore.
 </details>
 
 <details>
-<summary><strong>Funciona sem internet?</strong></summary>
+<summary><strong>Does it work without internet?</strong></summary>
 
-A limpeza, o diagnóstico, os ajustes e boa parte dos reparos, sim. As atualizações, os programas, os testes de rede e a busca de uma versão nova precisam de internet.
+Cleanup, diagnostics, tweaks and most repairs do. Updates, programs, network tests and checking for a new version need internet.
 </details>
 
 <details>
-<summary><strong>Por que ele pede Administrador?</strong></summary>
+<summary><strong>Why does it ask for administrator rights?</strong></summary>
 
-Reparar o Windows, instalar atualizações e mudar ajustes do sistema exigem essa permissão. Se você recusar, o WinForge abre assim mesmo, e as ações que precisam dela mostram o escudo e pedem de novo.
+Repairing Windows, installing updates and changing system settings require them. If you decline, WinForge opens anyway, and the actions that need them show the shield and ask again.
 </details>
 
-## Ajuda
+## Help
 
-Tem uma dúvida? Pergunte nas [Discussions](https://github.com/guilhermehenn/winforge/discussions/categories/q-a). Achou um problema ou tem uma sugestão? [Abra uma issue](https://github.com/guilhermehenn/winforge/issues/new/choose). Para ajudar na análise de um problema, informe:
+Have a question? Ask in [Discussions](https://github.com/guilhermehenn/winforge/discussions/categories/q-a). Found a problem or have a suggestion? [Open an issue](https://github.com/guilhermehenn/winforge/issues/new/choose). To help investigate a problem, include:
 
-- A versão do WinForge e a versão e build do Windows.
-- A interface usada: janela ou terminal.
-- A função executada e os passos para reproduzir o problema.
-- O resultado esperado e o que aconteceu.
-- A mensagem de erro completa ou uma captura de tela.
+- The WinForge version and the Windows version and build.
+- The interface used: window or terminal.
+- The action you ran and the steps to reproduce the problem.
+- What you expected and what happened instead.
+- The full error message or a screenshot.
 
-**Sobre o WinForge > Pacote de suporte** reúne os logs, a verificação rápida e o último relatório em um zip. Antes de compartilhar logs, relatórios ou o pacote, confira o conteúdo e remova informações pessoais.
+**About WinForge > Support package** puts the logs, the quick checkup and the latest report in a zip. Before sharing logs, reports or the package, review them and remove personal information.
 
-**Achou uma falha de segurança?** Não abra uma issue pública: siga a [política de segurança](https://github.com/guilhermehenn/winforge/security/policy) e use **Report a vulnerability**, que chega só ao mantenedor.
+**Found a security issue?** Please don't open a public issue: follow the [security policy](https://github.com/guilhermehenn/winforge/security/policy) and use **Report a vulnerability**, which only the maintainer sees.
 
-## Para quem desenvolve
+## For developers
 
-- [Documentação técnica](https://github.com/guilhermehenn/winforge/blob/main/docs/documentacao-tecnica.md): como o WinForge é feito, onde fica cada coisa e como mudar o código. Quem chega agora começa por "Comece por aqui".
-- [Índice da documentação](https://github.com/guilhermehenn/winforge/blob/main/docs/README.md): o mapa de funcionalidades e a documentação técnica.
-- `modules/`: as funções; `gui/`: a janela; `lang/`: as traduções (gettext); `tools/`: assinatura, o zip da versão, traduções e o Brand Kit; `brand/`: a marca.
-- [O que mudou em cada versão](CHANGELOG.md) e o [guia detalhado da build 3.69](https://github.com/guilhermehenn/winforge/blob/v3.69.0/README.md) (arquivado).
+- [Technical documentation (in Portuguese)](https://github.com/guilhermehenn/winforge/blob/main/docs/documentacao-tecnica.md): how WinForge is built, where everything is and how to change the code. Newcomers start with "Comece por aqui" (start here).
+- [Documentation index (in Portuguese)](https://github.com/guilhermehenn/winforge/blob/main/docs/README.md): the feature map and the technical documentation.
+- `modules/`: the features; `gui/`: the window; `lang/`: the translations (gettext); `tools/`: signing, the release zip, translations and the Brand Kit; `brand/`: the brand.
+- [What changed in each version (in Portuguese)](CHANGELOG.md) and the [detailed guide for build 3.69](https://github.com/guilhermehenn/winforge/blob/v3.69.0/README.md) (archived, in Portuguese).
 
-## Licença
+## License
 
-[GNU GPL, versão 3 somente](LICENSE) · © 2026 [Guilherme Henn](https://github.com/guilhermehenn), que mantém o WinForge.
+[GNU GPL version 3 only](LICENSE) · © 2026 [Guilherme Henn](https://github.com/guilhermehenn), who maintains WinForge.

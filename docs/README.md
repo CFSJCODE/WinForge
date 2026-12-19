@@ -1,6 +1,6 @@
 # Documentação do WinForge
 
-Os documentos técnicos do WinForge, em português. Para usar o WinForge, o [README](../README.md) basta ([English](../README.en.md) · [Español](../README.es.md)).
+Os documentos técnicos do WinForge, em português. Para usar o WinForge, o [README](../README.pt-BR.md) basta ([English](../README.md) · [Español](../README.es.md)).
 
 | Quero | Leia |
 |---|---|

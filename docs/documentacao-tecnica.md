@@ -1,12 +1,12 @@
 # WinForge — documentação técnica
 
-**Atualizada em:** 10/12/2026 · **Vale para:** a versão 5.0
+**Atualizada em:** 18/12/2026 · **Vale para:** a versão 5.0.1
 
 **Para quem é:** quem vai manter, revisar ou estender o WinForge. A [parte de produto](#produto) diz o que ele é, para quem e por que se comporta como se comporta. A [parte de desenvolvimento](#desenvolvimento) diz como ele é feito, onde fica cada coisa e o que não pode quebrar ao mudar o código. Quem chega agora começa por [Comece por aqui](#5-comece-por-aqui).
 
 **De onde vêm os dados:** tudo aqui foi conferido no código. Os números (páginas, itens, ajustes, funções, textos) foram contados nele e mudam a cada versão. Quando o código e este documento discordarem, vale o código; este documento diz onde olhar.
 
-**Os outros documentos:** o [índice da pasta docs](README.md) diz o que cada um tem. Para quem só usa o WinForge, o [README](../README.md).
+**Os outros documentos:** o [índice da pasta docs](README.md) diz o que cada um tem. Para quem só usa o WinForge, o [README](../README.pt-BR.md).
 
 ## Sumário
 
@@ -1053,12 +1053,12 @@ A marca (o logo, as cores e as fontes fora da janela) está em [brand/README.md]
 ## 22. Montar e publicar uma versão
 
 1. **A versão:** `$script:WinForgeBuild` em `modules/Core.psm1` (por exemplo `"5.0"`). É o único lugar: o instalador, a atualização e o Setup leem dali.
-2. **O CHANGELOG:** a seção `## <versão> — <data>` no alto do `CHANGELOG.md`, com a abertura e os destaques em palavras de quem usa; ela serve de texto do release. O detalhe vai na seção `## Build <versão>` do `docs/historico-de-builds.md`: a abertura, os destaques e "Mudou para quem usa", agrupado por página.
+2. **O CHANGELOG:** a seção `## <versão> — <data>` no alto do `CHANGELOG.md`, com a abertura e os destaques em palavras de quem usa; o texto do release é a versão em inglês dela. O detalhe vai na seção `## Build <versão>` do `docs/historico-de-builds.md`: a abertura, os destaques e "Mudou para quem usa", agrupado por página.
 3. **As traduções:** `tools/Update-WinForgeTranslations.ps1`, e nenhuma linha sem tradução nos dois `.po`.
 4. **Assinar** (quando houver certificado): `tools/Sign-WinForge.ps1 -Certificate <certificado>`. Ele só assina; as assinaturas ficam dentro dos scripts.
 5. **Montar o zip:** `tools/New-WinForgePackage.ps1` grava `dist\WinForge.zip` com os arquivos de `Get-WinForgePackageFiles` dentro de uma pasta `WinForge`, o CHANGELOG das cinco versões mais recentes e o `SHA256SUMS.txt` do que está no zip. No fim, mostra o SHA-256 do zip.
 6. **Conferir num PC:** a versão montada, num Windows 10 e num Windows 11, antes de publicar ([seção 23](#23-riscos-e-limitações-conhecidas)).
-7. **Publicar no GitHub:** um release publicado (nem rascunho, nem pré-lançamento), com a tag da versão (como `v5.0.0`) e o arquivo com o nome exato `WinForge.zip`. O GitHub publica o SHA-256 de cada arquivo do release, e é ele que a atualização com um clique confere: sem ele, nada é baixado. Ponha também o SHA-256 que a ferramenta mostrou na página da versão, para quem baixa à mão.
+7. **Publicar no GitHub:** um release publicado (nem rascunho, nem pré-lançamento), com a tag da versão (como `v5.0.0`) e o arquivo com o nome exato `WinForge.zip`. O GitHub publica o SHA-256 de cada arquivo do release, e é ele que a atualização com um clique confere: sem ele, nada é baixado. Ponha também o SHA-256 que a ferramenta mostrou na página da versão, para quem baixa à mão. O release publicado fica travado: o arquivo e a tag não mudam mais, e o nome da tag não pode ser usado de novo. Uma correção depois de publicar sai como versão nova (`5.0.1`, `5.0.2`); nas notas da anterior entra só um aviso apontando para ela.
 8. **A versão do zip tem de ser a da tag:** a janela avisa quando o `Core.psm1` do pacote diz outra versão (`v5.0.0` e `5.0` são a mesma).
 
 O link `releases/latest/download/WinForge.zip` dos READMEs sempre leva ao último release, e por isso o nome do arquivo não pode mudar.
@@ -1067,7 +1067,7 @@ O link `releases/latest/download/WinForge.zip` dos READMEs sempre leva ao últim
 
 O GitHub mostra o `README.md` da raiz na página do repositório, e o da pasta `docs` ao abrir a pasta. O que a página precisa ter:
 
-- **Os READMEs nos três idiomas:** `README.md` (português), `README.en.md` e `README.es.md`, com a linha dos idiomas no alto de cada um, com os mesmos títulos e na mesma ordem. Os nomes das telas são os das traduções do WinForge (`lang/en.po` e `lang/es.po`), para quem lê o README achar o mesmo nome na janela. Um texto que muda num README muda nos três.
+- **Os READMEs nos três idiomas:** `README.md` (inglês, o que a página do repositório mostra), `README.pt-BR.md` e `README.es.md`, com a linha dos idiomas no alto de cada um, com os mesmos títulos e na mesma ordem. Os nomes das telas são os das traduções do WinForge (`lang/en.po` e `lang/es.po`), para quem lê o README achar o mesmo nome na janela. Um texto que muda num README muda nos três.
 - **Os links:** os arquivos que vão no zip (`LICENSE`, `CHANGELOG.md`, os outros READMEs e o ícone), por caminho relativo, que o GitHub ajusta ao branch aberto e que funciona também na pasta extraída; os documentos da pasta `docs`, que não vão no zip, pelo endereço no GitHub; o download e as versões, pelos endereços do release; o site, na linha do download, pela página do idioma de cada README (`usewinforge.com.br`, `/en/` e `/es/`, as mesmas de `Get-WinForgeWebsiteUrl`).
 - **Uma ajuda que pede atenção** (os scripts sem assinatura) num alerta do GitHub (`> [!IMPORTANT]`), um só por README; as perguntas frequentes em `<details>`, que abrem com um clique.
 - **Os diagramas** em Mermaid, num bloco `mermaid`, que o GitHub desenha nos arquivos Markdown (os deste documento).
@@ -1076,13 +1076,13 @@ O GitHub mostra o `README.md` da raiz na página do repositório, e o da pasta `
   - **o site** (Website): `https://usewinforge.com.br`;
   - **os tópicos** (só letras minúsculas, números e hífens, até 50 caracteres cada e no máximo 20): `windows`, `windows-10`, `windows-11`, `powershell`, `wpf`, `winget`, `windows-update`, `windows-maintenance-utility`, `pc-maintenance`, `system-maintenance`, `system-repair`, `cleanup`, `diagnostics`, `windows-tweaks`, `privacy`, `pc-cleaner`, `debloat`, `system-tools`, `windows-optimizer-pc`, `windows-utility-kit`;
   - **Releases** marcado, para a página mostrar a versão mais recente.
-- **A imagem de prévia** (Settings > Social preview), à mão também: a `github-social-preview-1280x640.png` do Brand Kit (`05-redes-sociais`). É a imagem que aparece quando alguém compartilha o link do repositório.
-- **A captura do Início** (`docs/images/inicio.png`) entra nos três READMEs pelo endereço `raw.githubusercontent.com`, com o texto alternativo no idioma de cada um. Refaça a captura quando o Início mudar de aparência e a cada versão: o rodapé da barra lateral mostra a versão ("Versão 5.0").
+- **A imagem de prévia** (Settings > Social preview), à mão também: a `github-social-preview-1280x640.png` (em inglês) do Brand Kit (`05-redes-sociais`). É a imagem que aparece quando alguém compartilha o link do repositório.
+- **As capturas do Início**, uma por idioma (`docs/images/inicio.png`, `inicio-en.png` e `inicio-es.png`, em 1166 x 863), entram cada uma no README do seu idioma pelo endereço `raw.githubusercontent.com`, com o texto alternativo nesse idioma. Refaça as três quando o Início mudar de aparência e a cada versão: o rodapé da barra lateral mostra a versão ("Versão 5.0.1").
 - **Os selos do README** vêm do shields.io, e o da versão lê o último release publicado: sem release, ele não mostra um número.
 
 ## 23. Riscos e limitações conhecidas
 
-- **A 5.0 ainda não foi conferida num PC.** A janela do instalador, do atualizador e do desinstalador usa o WPF, que só roda no Windows. A última conferência foi a da 4.5, em dezembro de 2026: o repositório e o zip num PC com Windows 11, e a atualização com um clique numa máquina virtual (da 4.0 para a 4.5, sem e com Administrador, e a recusa de um arquivo com o SHA-256 errado).
+- **A 5.0 saiu sem a conferência num PC, e a janela do instalador não abria no Windows** (corrigido na 5.0.1). A 5.0.1 ainda não foi conferida por inteiro. A janela do instalador, do atualizador e do desinstalador usa o WPF, que só roda no Windows. A última conferência foi a da 4.5, em dezembro de 2026: o repositório e o zip num PC com Windows 11, e a atualização com um clique numa máquina virtual (da 4.0 para a 4.5, sem e com Administrador, e a recusa de um arquivo com o SHA-256 errado).
 - **Antes de divulgar uma versão,** repita a conferência num Windows 10 e num Windows 11: instalar, abrir pelo `WinForge.cmd`, Verificar o PC, Otimizar, atualizar com um clique a partir da versão anterior e desinstalar.
 - **Não há testes automatizados no repositório.** Uma mudança no código pede a conferência de quem a fez e, antes de publicar, a conferência num PC com Windows.
 - **Os scripts não são assinados,** e o Windows pode avisar ao abrir. Os READMEs dizem isso e mostram como conferir o zip pelo SHA-256 publicado.

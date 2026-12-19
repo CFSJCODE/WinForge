@@ -9,7 +9,7 @@
 [![Windows 10 y 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)](#requisitos)
 [![Windows PowerShell 5.1](https://img.shields.io/badge/PowerShell-5.1-5391FE)](#requisitos)
 
-[Português](README.md) · [English](README.en.md) · **Español**
+[English](README.md) · [Português](README.pt-BR.md) · **Español**
 
 Cuida tu PC con Windows en un solo lugar: WinForge limpia, repara, actualiza y avisa antes del problema, en una ventana sencilla o, si lo prefieres, en un menú en el terminal. Pregunta antes de lo que tiene peso y guarda cómo estaban las cosas, para que puedas volver atrás.
 

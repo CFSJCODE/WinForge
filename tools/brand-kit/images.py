@@ -110,7 +110,7 @@ def build(kit, work):
     jobs = [(f"compartilhamento-site-1200x630-{lang}.png", social(logo, lang, 1200, 630, "og"), 1200, 630, 1)
             for lang in ("pt", "en", "es")]
     jobs += [
-        ("github-social-preview-1280x640.png", social(logo, "pt", 1280, 640, "og"), 1280, 640, 1),
+        ("github-social-preview-1280x640.png", social(logo, "en", 1280, 640, "og"), 1280, 640, 1),
         ("linkedin-capa-1584x396.png", social(logo, "pt", 1584, 396, "linkedin"), 1584, 396, 1),
         ("linkedin-capa-pagina-4200x700.png", social(logo, "pt", 1512, 252, "linkedin-page"), 1512, 252, 4200 / 1512),
         ("x-capa-1500x500.png", social(logo, "pt", 1500, 500, "x"), 1500, 500, 1),

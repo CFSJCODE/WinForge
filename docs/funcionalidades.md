@@ -1,6 +1,6 @@
 # WinForge — mapa de funcionalidades
 
-O mapa do que o WinForge faz na versão 5.0, conferido contra a tabela de navegação do código: cada função, o que ela faz, onde aparece e com quem conversa. No fim, o que fica de fora de propósito, e por quê.
+O mapa do que o WinForge faz na versão 5.0.1, conferido contra a tabela de navegação do código: cada função, o que ela faz, onde aparece e com quem conversa. No fim, o que fica de fora de propósito, e por quê.
 
 ## Visão geral
 

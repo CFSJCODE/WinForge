@@ -2,6 +2,12 @@
 
 O detalhe de cada build do WinForge, da mais nova para a mais antiga. O resumo de cada versão publicada está no [CHANGELOG](../CHANGELOG.md).
 
+## Build 5.0.1
+
+A 5.0.1 corrige a janela do instalador, que não abria no Windows na 5.0.
+- **A janela do instalador abre:** na 5.0, instalar, atualizar e desinstalar caíam nas perguntas do console, porque o WPF recusava as cores do tema. O PowerShell entregava o pincel embrulhado num PSObject; agora o `SetupWindow.psm1` grava nos recursos da janela o objeto de dentro (`psobject.BaseObject`).
+- **O motivo vai para o log:** se a janela não abrir, a razão fica guardada (`Get-WinForgeSetupWindowFailure`) e vai para o log, em vez de o instalador cair no console sem explicação.
+
 ## Build 5.0
 
 A 5.0 cuida do primeiro contato com o WinForge e do uso de todo mês: o instalador, a atualização com um clique e o desinstalador ganham uma janela no desenho dele, no lugar das perguntas de sim ou não no console, e o Otimizar ganha três níveis, do rápido ao completo.
