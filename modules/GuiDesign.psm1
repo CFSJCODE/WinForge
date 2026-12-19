@@ -149,7 +149,7 @@ $script:WinForgeIconNames = @{
     "repair" = "wrench"; "updates" = "sync"; "performance" = "rocket"; "software" = "apps"; "network" = "wifi"; "tweaks" = "sliders"; "personalize" = "palette"; "app" = "info"
     "search" = "search"
 
-    "maintenance.recommended" = "gauge"; "maintenance.restore-point" = "flag"; "maintenance.restore" = "restore"
+    "maintenance.recommended" = "gauge"; "maintenance.restore-point" = "flag"; "maintenance.restore" = "history"
     "maintenance.schedule" = "calendar"; "maintenance.history" = "list"
     "maintenance.task-scheduler" = "clock"; "maintenance.checkup" = "scan"; "maintenance.changes" = "undo"
 
@@ -186,7 +186,7 @@ $script:WinForgeIconNames = @{
     "network.repair" = "wrench"; "network.dns" = "globe"; "network.dns-undo" = "undo"; "network.wifi-password" = "key"
     "network.time" = "clock"
 
-    "tweaks.recommended" = "sparkles"; "tweaks.profiles" = "list"; "tweaks.restore-point" = "restore"; "tweaks.export" = "upload"
+    "tweaks.recommended" = "sparkles"; "tweaks.profiles" = "list"; "tweaks.restore-point" = "flag"; "tweaks.export" = "upload"
     "tweaks.import" = "download"; "tweaks.revert-all" = "undo"; "tweaks.keyboard-language" = "keyboard"; "tweaks.notifications" = "bell"
     "personalize.accent-color" = "palette"; "personalize.lock-screen" = "lock"; "personalize.settings" = "monitor"
 

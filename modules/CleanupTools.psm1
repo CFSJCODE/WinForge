@@ -33,6 +33,39 @@ function Get-WinForgeShortcutFolders {
 }
 
 
+function Get-WinForgeShortcutFile {
+    <#
+    Os atalhos (.lnk) de uma pasta e, com -Recurse, das subpastas dela, sem entrar em atalhos de pasta (junções e links
+    simbólicos): o Get-ChildItem -Recurse do Windows PowerShell 5.1 entra neles, e um atalho de pasta no Menu Iniciar
+    levaria a busca, e a Lixeira (com Administrador), a atalhos de fora das pastas que a tela mostra. A pasta pedida é
+    lida mesmo que seja um atalho de pasta: é a do Windows (Get-WinForgeShortcutFolders), onde quer que ele a guarde.
+    #>
+    param (
+        [Parameter(Mandatory)][string]$Path,
+        [switch]$Recurse
+    )
+
+    $found = New-Object System.Collections.Generic.List[object]
+    $pending = New-Object System.Collections.Generic.Stack[string]
+    $link = [IO.FileAttributes]::ReparsePoint
+
+    $pending.Push($Path)
+
+    while ($pending.Count -gt 0) {
+        foreach ($item in @(Get-ChildItem -LiteralPath $pending.Pop() -Force -ErrorAction SilentlyContinue)) {
+            if ($item.PSIsContainer) {
+                if ($Recurse -and ($item.Attributes -band $link) -eq 0) { $pending.Push($item.FullName) }
+            }
+            elseif ([string]$item.Extension -ieq ".lnk") {
+                $found.Add($item)
+            }
+        }
+    }
+
+    return $found.ToArray()
+}
+
+
 function Find-WinForgeBrokenShortcuts {
     # Atalhos (.lnk) cujo destino é um caminho num disco fixo do PC que não existe mais (pendrive, HD externo e unidade de
     # rede não contam: Test-WinForgeLocalPathMissing). Atalhos sem destino de arquivo (aplicativos da Store) e os
@@ -56,7 +89,7 @@ function Find-WinForgeBrokenShortcuts {
     $installerCache = $(if ($windows) { $windows.TrimEnd('\') + "\Installer" } else { "" })
 
     foreach ($folder in $Folders) {
-        $files = @(Get-ChildItem -LiteralPath $folder.Path -Filter "*.lnk" -File -Recurse:([bool]$folder.Recurse) -Force -ErrorAction SilentlyContinue)
+        $files = @(Get-WinForgeShortcutFile -Path $folder.Path -Recurse:([bool]$folder.Recurse))
 
         foreach ($file in $files) {
             if (Test-WinForgeAdvertisedShortcut -Path $file.FullName) { continue }
@@ -183,8 +216,8 @@ function Remove-WinForgeBrokenShortcuts {
         }
 
         if ($failed.Count -eq 0) {
-            # A faixa diz onde eles estão e como devolver um, como as outras ações que mandam para a Lixeira (antes, "Tudo
-            # certo" e "1 atalho removido"). Sem o botão de esvaziá-la: atalhos não ocupam espaço que valha a pena.
+            # A faixa diz onde eles estão e como devolver um, como as outras ações que mandam para a Lixeira. Sem o botão de
+            # esvaziá-la: atalhos não ocupam espaço que valha a pena.
             $final = New-WinForgeResult -Kind Ok -Detail (Format-WinForgeCount -Count $removed.Count -One (Get-WinForgeText 'atalho removido') -Many (Get-WinForgeText 'atalhos removidos')) -Title $title
             [void](Set-WinForgeResultView -Result $final -Headline (Get-WinForgeText '{0} na Lixeira' "$(Format-WinForgeCount -Count $removed.Count -One (Get-WinForgeText 'atalho') -Many (Get-WinForgeText 'atalhos'))") -Note (Get-WinForgeText 'Para devolver um atalho, abra a Lixeira e use Restaurar.'))
         }
@@ -840,24 +873,24 @@ function Get-WinForgeLeftoverRoots {
 function Get-WinForgeInstalledProgramNames {
     # Os nomes dos programas instalados (DisplayName nas chaves de desinstalação) e dos aplicativos da Store (também os
     # que o winget instala pela Store), para não apontar como resto a pasta de um programa que continua instalado (ou
-    # foi instalado de novo, por outro caminho).
-    $names = @()
+    # foi instalado de novo, por outro caminho). Uma lista, e não um array com +=: são centenas de programas.
+    $names = New-Object System.Collections.Generic.List[string]
 
     foreach ($root in @(Get-WinForgeRegistryRoots -Category "uninstall")) {
         foreach ($key in @(Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue)) {
             $value = [string](Get-ItemProperty -LiteralPath $key.PSPath -Name DisplayName -ErrorAction SilentlyContinue).DisplayName
-            if ($value) { $names += $value }
+            if ($value) { $names.Add($value) }
         }
     }
 
     try {
-        $names += @(Get-AppxPackage -ErrorAction Stop | ForEach-Object { [string]$_.Name } | Where-Object { $_ })
+        foreach ($app in @(Get-AppxPackage -ErrorAction Stop | ForEach-Object { [string]$_.Name } | Where-Object { $_ })) { $names.Add($app) }
     }
     catch {
         Write-Verbose "Aplicativos da Store ilegíveis: $($_.Exception.Message)"
     }
 
-    return @($names)
+    return $names.ToArray()
 }
 
 

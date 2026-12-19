@@ -1651,7 +1651,7 @@ function Invoke-WinForgeQuickCleanup {
                 $detail = $(if ($failedNames.Count -eq 0) { (Get-WinForgeText '{0} com itens em uso; liberou {1}' "$(Join-WinForgeList -Items $warnedNames)" "$freedText") } else { (Get-WinForgeText 'liberou {0}; com problema: {1}' "$freedText" "$(Join-WinForgeList -Items @($failedNames + $warnedNames))") })
                 $result = New-WinForgeResult -Kind Warning -Detail $detail -Data $data
 
-                # Na janela, a faixa diz quanto saiu e o que ficou para trás (antes, "Concluído com ressalvas" e a conta das partes).
+                # Na janela, a faixa diz quanto saiu e o que ficou para trás.
                 if (-not $Embedded) {
                     $notes = @()
                     if ($failedNames.Count -gt 0) { $notes += (Get-WinForgeText 'Não foi possível limpar {0}.' "$(Join-WinForgeList -Items $failedNames)") }
@@ -1941,7 +1941,7 @@ function Clear-WinForgeDownloads {
         }
 
         if ($null -eq $result) {
-            # O aviso das outras telas da Limpeza (antes, "Elevado com outra conta ... do usuário logado").
+            # O aviso das outras telas da Limpeza.
             [void](Write-WinForgeOtherAccountNotice -What 'a pasta Downloads')
 
             $allItems = @($listing.Items)
@@ -2220,7 +2220,7 @@ function Invoke-WinForgeDownloadsRemoval {
         [void](Set-WinForgeResultView -Result $okResult -Headline (Get-WinForgeText '{0} liberados' "$bytesText") -Note (Get-WinForgeText '{0}, sem passar pela Lixeira.' "$(Format-WinForgeCount -Count $done -One (Get-WinForgeText 'item excluído') -Many (Get-WinForgeText 'itens excluídos'))"))
     }
     else {
-        # Pastas e arquivos vazios: a faixa diz quantos saíram e que o espaço não muda (antes, "Tudo certo" e "liberou 0 B").
+        # Pastas e arquivos vazios: a faixa diz quantos saíram e que o espaço não muda.
         [void](Set-WinForgeResultView -Result $okResult -Headline (Format-WinForgeCount -Count $done -One (Get-WinForgeText 'item excluído') -Many (Get-WinForgeText 'itens excluídos')) -Note (Get-WinForgeCleanupZeroNote))
     }
 
@@ -3113,8 +3113,8 @@ function Invoke-WinForgeCustomCleanup {
             else {
                 $result = Invoke-WinForgeCleanupTargets -Targets $chosen
 
-                # A faixa diz quanto voltou ao disco e de onde, como a Limpeza rápida (antes, "Concluído" e "liberou X"). Sem
-                # nada liberado, diz por quê: o que saiu estava vazio, ou não pôde ser medido.
+                # A faixa diz quanto voltou ao disco e de onde, como a Limpeza rápida. Sem nada liberado, diz por quê: o que
+                # saiu estava vazio, ou não pôde ser medido.
                 $customFreed = [int64](Get-WinForgeResultData -Result $result -Name "FreedBytes")
                 $customUnmeasured = @(Get-WinForgeResultData -Result $result -Name "Unmeasured" | Where-Object { $_ })
 

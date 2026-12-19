@@ -691,8 +691,9 @@ function Read-WinForgeMaintenanceDetails {
 
             if ($null -ne $bin) { Write-WinForgeKeyValue -Label (Get-WinForgeText 'Na Lixeira') -Value (Format-WinForgeRecycleBinText -Contents $bin) }
 
-            # Na janela, os botões dizem o que fazem; "Manter" é a saída segura e a resposta do Enter.
-            $details.EmptyRecycleBin = [bool](Confirm-WinForgeAction (Get-WinForgeText 'Esvaziar a Lixeira? O que está nela é apagado de vez.') -DefaultKey N -YesLabel (Get-WinForgeText 'Esvaziar') -NoLabel (Get-WinForgeText 'Manter'))
+            # Na janela, os botões dizem o que fazem; "Manter" é a saída segura e a resposta do Enter, e "Esvaziar" vem na cor
+            # de perigo, como em Limpeza > Esvaziar a Lixeira: o que sai não tem volta.
+            $details.EmptyRecycleBin = [bool](Confirm-WinForgeAction (Get-WinForgeText 'Esvaziar a Lixeira? O que está nela é apagado de vez.') -DefaultKey N -Danger -YesLabel (Get-WinForgeText 'Esvaziar') -NoLabel (Get-WinForgeText 'Manter'))
         }
     }
 

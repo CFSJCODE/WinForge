@@ -13,6 +13,8 @@
       dentro de uma pasta WinForge. As ferramentas, a pasta docs e os arquivos do git ficam de fora.
     - O CHANGELOG.md do zip traz as cinco versões mais recentes e o link para o histórico completo, no GitHub.
     - O SHA256SUMS.txt do zip é feito dos arquivos como eles estão no zip (com o CHANGELOG curto), e não da pasta.
+    - Com o git, só vai o que está nele: um arquivo que não é do repositório numa dessas pastas (um .bak, um certificado,
+      a sobra de um teste) para a montagem, em vez de ser publicado junto. Um zip que não terminou de ser montado sai.
     - No fim, mostra o SHA-256 do zip, que vai na página da versão: é ele que Verificar nova versão confere.
 
     Para uma versão assinada, rode antes o tools\Sign-WinForge.ps1: as assinaturas ficam dentro dos scripts.
@@ -47,6 +49,23 @@ $files = @(Get-WinForgePackageFiles -Root $root | Where-Object { $skip -notconta
 
 if ($files.Count -eq 0 -or $files -notcontains "CHANGELOG.md") { throw "A pasta $root não tem os arquivos do WinForge." }
 
+# Só o que está no git vai no zip. Sem o git (o código baixado como zip, sem a pasta .git), não há com o que conferir.
+$git = Get-Command -Name git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+$tracked = @()
+
+if ($null -ne $git) {
+    $inside = (& $git.Source -C $root rev-parse --is-inside-work-tree 2>$null)
+    if ($LASTEXITCODE -eq 0 -and [string]$inside -eq "true") { $tracked = @(& $git.Source -C $root -c core.quotepath=off ls-files) }
+}
+
+if ($tracked.Count -gt 0) {
+    $outside = @($files | Where-Object { $tracked -notcontains $_.Replace('\', '/') })
+    if ($outside.Count -gt 0) { throw "Arquivos que não estão no git, nas pastas do pacote (apague-os ou ponha no git antes de montar): $($outside -join ', ')" }
+}
+else {
+    Write-Warning "Sem o git, os arquivos do pacote não foram conferidos contra o repositório."
+}
+
 function Get-WinForgePackageChangelog {
     # O CHANGELOG do zip: até a quinta versão ("## 5.0 — ..."), e depois o link para as anteriores. Com cinco ou menos,
     # inteiro.
@@ -73,6 +92,7 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $zip = [System.IO.Compression.ZipFile]::Open($Destination, [System.IO.Compression.ZipArchiveMode]::Create)
+$built = $false
 
 try {
     foreach ($relative in $files) {
@@ -95,10 +115,15 @@ try {
     $bytes = [System.Text.Encoding]::ASCII.GetBytes((($sums -join "`r`n") + "`r`n"))
     $stream = $entry.Open()
     try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+
+    $built = $true
 }
 finally {
     $zip.Dispose()
     $sha.Dispose()
+
+    # Um zip pela metade não pode ficar no lugar do publicado.
+    if (-not $built) { Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue }
 }
 
 $hash = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -244,16 +244,18 @@ function Install-WinForgeFiles {
 
         foreach ($relative in $oldFiles) { Copy-WinForgeFile -From (Join-Path $to $relative) -To (Join-Path $backup $relative) }
 
+        # Cada arquivo entra na lista do que volta antes de ser tocado: uma cópia que falha no meio (o disco cheio) já
+        # apagou ou cortou o arquivo de antes, e ele também precisa voltar.
         foreach ($relative in $newFiles) {
-            Copy-WinForgeFile -From (Join-Path $from $relative) -To (Join-Path $to $relative)
             $written.Add($relative)
+            Copy-WinForgeFile -From (Join-Path $from $relative) -To (Join-Path $to $relative)
         }
 
         foreach ($relative in @($oldFiles | Where-Object { $newFiles -notcontains $_ })) {
             $path = Join-Path $to $relative
+            $removed.Add($relative)
             [System.IO.File]::SetAttributes($path, [System.IO.FileAttributes]::Normal)
             [System.IO.File]::Delete($path)
-            $removed.Add($relative)
         }
 
         foreach ($relative in $newFiles) {
@@ -263,9 +265,10 @@ function Install-WinForgeFiles {
             if ($expected -ne $actual) { throw (Get-WinForgeText 'o arquivo {0} não foi gravado como devia' "$relative") }
         }
 
-        # A marca de "baixado da internet" faria o Windows perguntar antes de cada script.
+        # A marca de "baixado da internet" faria o Windows perguntar antes de cada script. Sem a linha de cada arquivo no
+        # log detalhado do instalador: só o que falhar.
         foreach ($relative in $newFiles) {
-            try { Unblock-File -LiteralPath (Join-Path $to $relative) -ErrorAction Stop } catch { Write-Verbose "Desbloqueio: $($_.Exception.Message)" }
+            try { Unblock-File -LiteralPath (Join-Path $to $relative) -ErrorAction Stop -Verbose:$false } catch { Write-Verbose "Desbloqueio: $($_.Exception.Message)" }
         }
 
         $result.Ok = $true
@@ -826,7 +829,7 @@ function Read-WinForgeUpdateResult {
     <#
     O resultado da última atualização, uma vez só (o arquivo é apagado ao ler): From, To, Ok, Error, RollbackFailed e
     BackupFolder. $null quando não há, ou quando é velho demais para ser desta abertura. Depois de uma atualização que deu
-    certo, a pasta do pacote extraído sai também; as pastas que o Administrador preparou em Arquivos de Programas
+    certo, a pasta do pacote extraído e a cópia da versão de antes na pasta de dados saem também; as pastas que o Administrador preparou em Arquivos de Programas
     (Remove-WinForgeProtectedUpdateFolders), depois de qualquer resultado, menos quando alguns arquivos não voltaram
     sozinhos: aí a cópia de segurança de dentro delas ainda serve.
     #>
@@ -855,7 +858,8 @@ function Read-WinForgeUpdateResult {
 
     $ok = [bool](Get-WinForgeJsonValue -Object $document -Name "Ok" -Default $false)
 
-    if ($ok) { Remove-WinForgeFolder -Path (Join-Path $folder "pacote") -Quiet }
+    # Com a versão nova aberta, o pacote extraído e a cópia da versão de antes (sem instalar, na pasta de dados) saem.
+    if ($ok) { foreach ($name in @("pacote", "anterior")) { Remove-WinForgeFolder -Path (Join-Path $folder $name) -Quiet } }
 
     return [PSCustomObject]@{
         From           = [string](Get-WinForgeJsonValue -Object $document -Name "From" -Default "")
@@ -916,10 +920,14 @@ function Install-WinForgeUpdatePackage {
 
     try {
         $still = @(Wait-WinForgeProcessExit -ProcessId $WaitProcessId)
+        Write-Verbose "Atualização de $from para ${to}: $(if ($still.Count -eq 0) { 'o WinForge fechou' } else { "ainda abertos: $($still -join ', ')" })"
 
-        # Um instante a mais: o cmd de um Prompt de Comando aberto à mão (que a troca não espera) ainda lê as últimas
-        # linhas do WinForge-Console.cmd depois que o menu fecha.
-        if ($still.Count -eq 0) { Start-Sleep -Seconds 2 }
+        # Um instante a mais no menu de texto: o cmd de um Prompt de Comando aberto à mão (que a troca não espera) ainda
+        # lê as últimas linhas do WinForge-Console.cmd depois que o menu fecha. A janela não tem o cmd em volta.
+        if ($still.Count -eq 0 -and $Reopen -ne "Gui") { Start-Sleep -Seconds 2 }
+
+        $copies = @()
+        if ($still.Count -eq 0) { $copies = @(Get-WinForgeRunningCopies -Root $Target) }
 
         if (-not (Test-WinForgePackageFolder -Root $Target)) {
             # Só uma pasta que já tem o WinForge é atualizada: o Setup nunca troca arquivos de uma pasta qualquer.
@@ -928,24 +936,26 @@ function Install-WinForgeUpdatePackage {
         elseif ($still.Count -gt 0) {
             $errorText = (Get-WinForgeText 'o WinForge não fechou a tempo')
         }
-        elseif (@(Get-WinForgeRunningCopies -Root $Target | Where-Object { $_.Kind -ne "Agent" }).Count -gt 0) {
+        elseif (@($copies | Where-Object { $_.Kind -ne "Agent" }).Count -gt 0) {
             # Outra janela ou outro menu desta pasta continua aberto: trocar os arquivos por baixo dele não é seguro.
             $errorText = (Get-WinForgeText 'outra janela do WinForge continua aberta')
         }
         else {
-            $agentWasOpen = (@(Get-WinForgeRunningCopies -Root $Target | Where-Object { $_.Kind -eq "Agent" }).Count -gt 0)
+            $agentWasOpen = (@($copies | Where-Object { $_.Kind -eq "Agent" }).Count -gt 0)
             if ($agentWasOpen) { [void](Stop-WinForgeAgent) }
 
             $outcome = Install-WinForgeFiles -Source $Source -Target $Target -BackupFolder (Get-WinForgeUpdateBackupFolder -Source $Source)
+            Write-Verbose "Arquivos: $(if ($outcome.Ok) { "$($outcome.Copied) gravados, $($outcome.Removed) apagados" } else { "$($outcome.Error); voltaram$(if ($outcome.RollbackFailed) { ' em parte' }) (cópia em $($outcome.BackupFolder))" })"
 
-            if ($outcome.Ok) { [void](Update-WinForgeInstallVersion -Root $Target -Build $to) } else { $errorText = $outcome.Error }
+            if ($outcome.Ok) { Write-Verbose "Aplicativos instalados: $(if (Update-WinForgeInstallVersion -Root $Target -Build $to) { 'versão gravada' } else { 'sem a entrada desta pasta' })" } else { $errorText = $outcome.Error }
         }
     }
     catch {
-        $errorText = ([string]$_.Exception.Message).TrimEnd('.')
+        $errorText = (ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)).TrimEnd('.')
     }
 
     $ok = ($null -ne $outcome -and $outcome.Ok)
+    Write-Verbose "Resultado: $(if ($ok) { 'atualizado' } else { "não atualizado ($errorText)" }); monitor $(if ($agentWasOpen) { 'aberto de novo' } else { 'não estava aberto' }); abrir de novo: $(if ($Reopen) { $Reopen } else { 'não' })"
 
     # Sem conseguir gravar o resultado, o WinForge abre do mesmo jeito (só sem a mensagem).
     try { Save-WinForgeUpdateResult -From $from -To $to -Ok $ok -ErrorText $errorText -RollbackFailed ($null -ne $outcome -and $outcome.RollbackFailed) -BackupFolder $(if ($null -ne $outcome) { [string]$outcome.BackupFolder } else { "" }) } catch { Write-Verbose "Resultado: $($_.Exception.Message)" }
@@ -1099,7 +1109,7 @@ function Install-WinForgePackage {
         Register-WinForgeInstall -Root $Root -Build $Build
     }
     catch {
-        & $add $warnings 1 (Get-WinForgeText 'O WinForge não entrou em Aplicativos instalados: {0}' "$(([string]$_.Exception.Message).TrimEnd('.'))")
+        & $add $warnings 1 (Get-WinForgeText 'O WinForge não entrou em Aplicativos instalados: {0}' "$((ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)).TrimEnd('.'))")
     }
 
     & $report 2
@@ -1113,7 +1123,7 @@ function Install-WinForgePackage {
             Save-WinForgeInstallShortcut -Path $place.Path -Root $Root
         }
         catch {
-            & $add $warnings 2 (Get-WinForgeText 'Não foi possível criar o atalho {0}: {1}' "$(if ($place.Id -eq 'Desktop') { (Get-WinForgeText 'na Área de Trabalho') } else { (Get-WinForgeText 'no Menu Iniciar') })" "$(([string]$_.Exception.Message).TrimEnd('.'))")
+            & $add $warnings 2 (Get-WinForgeText 'Não foi possível criar o atalho {0}: {1}' "$(if ($place.Id -eq 'Desktop') { (Get-WinForgeText 'na Área de Trabalho') } else { (Get-WinForgeText 'no Menu Iniciar') })" "$((ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)).TrimEnd('.'))")
         }
     }
 
@@ -1149,7 +1159,7 @@ function Install-WinForgePackage {
             }
         }
         catch {
-            & $add $warnings 3 (Get-WinForgeText 'O monitor na bandeja continua abrindo da pasta antiga ({0}); para trocar, use Sobre o WinForge > Monitor na bandeja.' "$(([string]$_.Exception.Message).TrimEnd('.'))")
+            & $add $warnings 3 (Get-WinForgeText 'O monitor na bandeja continua abrindo da pasta antiga ({0}); para trocar, use Sobre o WinForge > Monitor na bandeja.' "$((ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)).TrimEnd('.'))")
         }
     }
 
@@ -1169,6 +1179,9 @@ function Install-WinForgePackage {
     }
 
     if ($agentWasOpen) { try { [void](Start-WinForgeAgent -Root $Root) } catch { Write-Verbose "Monitor: $($_.Exception.Message)" } }
+
+    # A cópia da versão de antes só servia para voltar atrás: com tudo instalado, ela sai.
+    Remove-WinForgeFolder -Path ([string]$outcome.BackupFolder) -Quiet
 
     & $report 4
 
@@ -1297,7 +1310,7 @@ function Uninstall-WinForge {
         if ($removedEntry) { $steps += (Get-WinForgeText 'monitor na bandeja desligado') }
     }
     catch {
-        $problems += (Get-WinForgeText 'monitor na bandeja: {0}' "$(([string]$_.Exception.Message).TrimEnd('.'))")
+        $problems += (Get-WinForgeText 'monitor na bandeja: {0}' "$((ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)).TrimEnd('.'))")
     }
 
     # A manutenção agendada, se ela roda esta pasta.
@@ -1310,7 +1323,7 @@ function Uninstall-WinForge {
         }
     }
     catch {
-        $problems += (Get-WinForgeText 'manutenção agendada: {0}' "$(([string]$_.Exception.Message).TrimEnd('.'))")
+        $problems += (Get-WinForgeText 'manutenção agendada: {0}' "$((ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)).TrimEnd('.'))")
     }
 
     # O que sobrou de uma execução sem Administrador interrompida (uma tarefa de uma vez só, sem horário): nunca dá erro.
@@ -1350,7 +1363,7 @@ function Uninstall-WinForge {
             $linkCount++
         }
         catch {
-            $problems += (Get-WinForgeText 'atalho {0}: {1}' "$link" "$(([string]$_.Exception.Message).TrimEnd('.'))")
+            $problems += (Get-WinForgeText 'atalho {0}: {1}' "$link" "$((ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)).TrimEnd('.'))")
         }
     }
 
@@ -1379,7 +1392,7 @@ function Uninstall-WinForge {
             }
         }
         catch {
-            $problems += (Get-WinForgeText 'Aplicativos instalados: {0}' "$(([string]$_.Exception.Message).TrimEnd('.'))")
+            $problems += (Get-WinForgeText 'Aplicativos instalados: {0}' "$((ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)).TrimEnd('.'))")
         }
     }
 
@@ -1407,7 +1420,7 @@ function Uninstall-WinForge {
             $steps += (Get-WinForgeText 'dados do WinForge apagados')
         }
         catch {
-            $problems += (Get-WinForgeText 'dados do WinForge: {0}' "$(([string]$_.Exception.Message).TrimEnd('.'))")
+            $problems += (Get-WinForgeText 'dados do WinForge: {0}' "$((ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)).TrimEnd('.'))")
         }
     }
 

@@ -432,8 +432,8 @@ function Invoke-WinForgeMemoryOptimization {
 
 function Get-WinForgeBoostTempState {
     <#
-    O que aconteceu com os temporários no Acelerar agora, numa palavra só, para o resumo e a faixa dizerem a mesma coisa
-    (antes, cada um decidia com as suas contas): Done (saiu algo: Bytes acima de zero), None (nada a apagar, ou o que saiu
+    O que aconteceu com os temporários no Acelerar agora, numa palavra só, para o resumo e a faixa dizerem a mesma coisa:
+    Done (saiu algo: Bytes acima de zero), None (nada a apagar, ou o que saiu
     estava vazio), InUse (havia temporários antigos, mas todos em uso: o Warning da limpeza da pasta,
     Invoke-WinForgeFolderCleanup) e Failed (a pasta não pôde ser limpa). Sem o resultado da limpeza, pelos bytes.
     #>

@@ -333,7 +333,9 @@ function Invoke-AgentTick {
 # --- Ícone e menu ------------------------------------------------------------------------------------------
 $script:Notify = New-Object System.Windows.Forms.NotifyIcon
 $iconPath = Get-WinForgeIconPath -Root $PSScriptRoot
-$script:Notify.Icon = $(if ($iconPath) { New-Object System.Drawing.Icon($iconPath) } else { [System.Drawing.SystemIcons]::Application })
+# O desenho do tamanho pequeno do Windows (16 a 100%, 20 ou 24 com a tela ampliada), que o .ico já tem: sem o tamanho, o
+# Windows reduzia o de 32 para a bandeja, e o ícone saía borrado.
+$script:Notify.Icon = $(if ($iconPath) { New-Object System.Drawing.Icon($iconPath, [System.Windows.Forms.SystemInformation]::SmallIconSize) } else { [System.Drawing.SystemIcons]::Application })
 $script:Notify.Text = "WinForge"
 
 $script:Menu = New-Object System.Windows.Forms.ContextMenuStrip
@@ -473,7 +475,7 @@ finally {
     $timer.Stop()
     $script:Notify.Visible = $false
     $script:Notify.Dispose()
-    if ($null -ne $script:Worker) { try { [void]$script:Worker.BeginStop($null, $null) } catch { } }
+    if ($null -ne $script:Worker) { try { [void]$script:Worker.BeginStop($null, $null) } catch { Write-Verbose "Monitor: $($_.Exception.Message)" } }
     $script:StopSignal.Dispose()
     $script:Mutex.ReleaseMutex()
     $script:Mutex.Dispose()

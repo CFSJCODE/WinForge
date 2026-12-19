@@ -254,7 +254,8 @@ function Move-WinForgeAgentEntry {
 
 
 function Remove-WinForgeAgentStaleEntry {
-    # Tira a entrada de início quando ela aponta para o script dado (a pasta antiga, que não existe mais). Devolve se tirou.
+    # Tira a entrada de início quando ela aponta para o script dado (a pasta antiga, que não existe mais), e com ela a marca
+    # de desativado do Gerenciador de Tarefas (StartupApproved), que ficaria sozinha no registro. Devolve se tirou.
     # -RunKey: a chave Run de outra conta (a de quem usa o PC, com o WinForge elevado pela conta de outro Administrador).
     param (
         [Parameter(Mandatory)][string]$ScriptPath,
@@ -266,6 +267,11 @@ function Remove-WinForgeAgentStaleEntry {
     if ([string]::IsNullOrWhiteSpace($value) -or $value.IndexOf($ScriptPath, [StringComparison]::OrdinalIgnoreCase) -lt 0) { return $false }
 
     Remove-WinForgeRegistryValue -Path $RunKey -Name $script:WinForgeAgentRunName
+
+    # A marca fica na mesma conta, em ...\Explorer\StartupApproved\Run.
+    $approved = $RunKey -replace '(?i)\\CurrentVersion\\Run$', '\CurrentVersion\Explorer\StartupApproved\Run'
+    if ($approved -ne $RunKey) { try { Remove-WinForgeRegistryValue -Path $approved -Name $script:WinForgeAgentRunName } catch { Write-Verbose "Marca de inicialização: $($_.Exception.Message)" } }
+
     return $true
 }
 

@@ -286,7 +286,7 @@ function Undo-WinForgeChange {
             }
 
             Remove-WinForgeDnsBackup
-            Clear-DnsClientCache -ErrorAction SilentlyContinue
+            Clear-WinForgeDnsCache
 
             # O backup guarda o DNS de antes da primeira troca: todas as trocas anotadas foram desfeitas de uma vez (como
             # em Rede > Desfazer a troca de DNS), e nenhuma fica na lista prometendo voltar a um DNS intermediário.

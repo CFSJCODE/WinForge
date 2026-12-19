@@ -32,7 +32,8 @@ function New-WinForgeSetupScreen {
     Warning (âmbar) e Error (vermelho) têm. Details: linhas @{ Label; Value } num cartão; Options: caixas de marcação
     @{ Id; Label; Hint; Checked }; Notice: uma faixa @{ Level = Info|Warning|Error; Text }; Steps: a lista do andamento
     @{ Text; State = Pending|Running|Done|Warning|Error; Detail }; Note: uma linha discreta no fim. Primary: o botão da
-    direita @{ Text; Style = Accent|Danger|Standard }; Close: o da esquerda (e o Esc), @{ Text }. DefaultButton diz qual
+    ação, à esquerda, @{ Text; Style = Accent|Danger|Standard }; Close: o da direita (e o Esc), @{ Text }, como nos
+    diálogos do Windows 11. DefaultButton diz qual
     responde ao Enter. Busy: a janela não fecha (o trabalho está no meio). Progress: -1 sem barra, 0 a 1 o andamento;
     Indeterminate, a barra que corre.
     #>
@@ -160,8 +161,10 @@ function Get-WinForgeSetupConfirmScreen {
         }
         "Downgrade" {
             $title = Get-WinForgeText 'Instalar uma versão anterior'
-            $text = Get-WinForgeText 'Esta pasta tem a versão {0}.' "$Build"
-            $notice = @{ Level = "Warning"; Text = (Get-WinForgeText 'A pasta já tem uma versão mais nova ({0}).' "$Current") }
+            # "Pasta" é a da instalação (o cartão logo abaixo): o pacote aberto é "este instalador", e a versão de agora, "o
+            # WinForge instalado".
+            $text = Get-WinForgeText 'Este instalador é da versão {0}.' "$Build"
+            $notice = @{ Level = "Warning"; Text = (Get-WinForgeText 'O WinForge instalado já está numa versão mais nova ({0}).' "$Current") }
             $button = Get-WinForgeText 'Instalar a {0} mesmo assim' "$Build"
             $default = "Close"
             $style = "Standard"

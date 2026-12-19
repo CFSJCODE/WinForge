@@ -326,7 +326,7 @@ function New-WinForgeReportSection {
         $items = @(& $Build)
     }
     catch {
-        $items = @(@{ Label = (Get-WinForgeText 'Não foi possível ler esta seção'); Value = $_.Exception.Message })
+        $items = @(@{ Label = (Get-WinForgeText 'Não foi possível ler esta seção'); Value = (ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)) })
     }
 
     return @{ Title = $Title; Items = $items }
@@ -449,15 +449,24 @@ function ConvertTo-WinForgeHtmlReport {
     [void]$builder.AppendLine("<!doctype html><html lang=`"$htmlLanguage`"><head><meta charset=`"utf-8`">")
     [void]$builder.AppendLine("<meta name=`"viewport`" content=`"width=device-width, initial-scale=1`">")
     [void]$builder.AppendLine("<title>$(& $encode (Get-WinForgeText 'WinForge - Relatório'))</title><style>")
-    [void]$builder.AppendLine(":root{--bg:#f6f8fa;--card:#fff;--text:#1f2328;--muted:#656d76;--line:#d8dee4;--accent:#0969da}")
-    [void]$builder.AppendLine("@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--text:#e6edf3;--muted:#8b949e;--line:#30363d;--accent:#58a6ff}}")
-    [void]$builder.AppendLine("body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Segoe UI,system-ui,sans-serif}")
-    [void]$builder.AppendLine("main{max-width:860px;margin:0 auto;padding:24px 16px}h1{margin:0 0 4px;font-size:24px}")
-    [void]$builder.AppendLine(".meta{color:var(--muted);margin-bottom:20px}section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:14px}")
-    [void]$builder.AppendLine("h2{margin:0 0 8px;font-size:16px;color:var(--accent)}dl{display:grid;grid-template-columns:minmax(140px,30%) 1fr;gap:4px 14px;margin:0}")
+    # As cores e os tamanhos da janela do WinForge (GuiDesign.psm1, que este módulo não carrega): no claro e no escuro, a
+    # janela, o cartão, o texto, o texto discreto, o contorno (Line já pintado sobre o cartão) e o laranja da bigorna; a
+    # escala do Windows 11 (texto 14/20, título de seção 20/28, título 28/36), com a Segoe UI Variable quando o Windows a
+    # tem. Os títulos das seções na cor do texto, como na janela: o laranja fica só na bigorna do logotipo.
+    [void]$builder.AppendLine(":root{--bg:#F5F6F6;--card:#FFFFFF;--text:#1B1E1F;--muted:#525859;--line:#E5E5E5;--accent:#B9501E}")
+    [void]$builder.AppendLine("@media (prefers-color-scheme:dark){:root{--bg:#171A1C;--card:#202527;--text:#F1EEE7;--muted:#B6BCBA;--line:#303436;--accent:#F49367}}")
+    [void]$builder.AppendLine("body{margin:0;background:var(--bg);color:var(--text);font:14px/20px `"Segoe UI Variable Text`",`"Segoe UI`",system-ui,sans-serif}")
+    [void]$builder.AppendLine("main{max-width:860px;margin:0 auto;padding:28px 16px}h1,h2{font-family:`"Segoe UI Variable Display`",`"Segoe UI`",system-ui,sans-serif;font-weight:700}")
+    [void]$builder.AppendLine("h1{margin:0 0 4px;font-size:28px;line-height:36px;display:flex;align-items:center;gap:10px}h1 svg{height:28px;width:auto;flex:none}")
+    [void]$builder.AppendLine(".meta{color:var(--muted);margin-bottom:20px}section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin-bottom:12px}")
+    [void]$builder.AppendLine("h2{margin:0 0 8px;font-size:20px;line-height:28px}dl{display:grid;grid-template-columns:minmax(140px,30%) 1fr;gap:4px 16px;margin:0}")
     [void]$builder.AppendLine("dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}@media (max-width:560px){dl{grid-template-columns:1fr}}")
     [void]$builder.AppendLine("</style></head><body><main>")
-    [void]$builder.AppendLine("<h1>WinForge</h1><div class=`"meta`">$(& $encode (Get-WinForgeText 'Relatório gerado em {0} · versão {1}' "$(Format-WinForgeDateTime -When (Get-Date))" "$Build"))</div>")
+
+    # O logotipo: a bigorna de assets\WinForge.svg, sem o quadrado do ícone, com a face na cor de destaque e o corpo na do
+    # texto, como na barra lateral da janela.
+    $anvil = "<svg viewBox=`"230 453 746 425`" aria-hidden=`"true`"><path fill=`"var(--accent)`" d=`"M731 489 L765 458 Q769 454 777 454H965Q975 454 975 464V489Z`"/><path fill=`"var(--text)`" d=`"M242 506H465L469 497Q472 489 481 489H975V564Q975 575 964 575C883 577 800 613 771 671C735 744 782 775 874 795L933 860Q940 877 926 877H386Q370 877 377 861L438 795C513 778 552 752 552 709C552 666 516 633 469 633H439Q432 633 425 629L245 518Q231 508 242 506Z`"/></svg>"
+    [void]$builder.AppendLine("<h1>${anvil}WinForge</h1><div class=`"meta`">$(& $encode (Get-WinForgeText 'Relatório gerado em {0} · versão {1}' "$(Format-WinForgeDateTime -When (Get-Date))" "$Build"))</div>")
 
     foreach ($section in $Sections) {
         [void]$builder.AppendLine("<section><h2>$(& $encode $section.Title)</h2><dl>")
@@ -989,13 +998,14 @@ function New-WinForgeSupportPackage {
             Write-WinForgeStatus -Type Warning -Message (Get-WinForgeText 'A verificação rápida do PC ficou de fora: {0}.' "$(([string](ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message))).Trim().TrimEnd('.'))")
         }
 
-        # Os 10 logs mais recentes, o tempo de abertura e as partes da janela que não puderam ser mostradas. Só de uma pasta de
-        # verdade: uma pasta de logs (ou de relatórios) que é um atalho para outro lugar levaria ao zip o que está lá.
+        # Os 10 logs mais recentes (os de um relógio adiantado ficam por último), o tempo de abertura e as partes da janela
+        # que não puderam ser mostradas. Só de uma pasta de verdade: uma pasta de logs (ou de relatórios) que é um atalho
+        # para outro lugar levaria ao zip o que está lá.
         $logs = Join-Path $data "logs"
         $logFiles = @()
 
         if (Test-WinForgeRealFolder -Path $logs) {
-            $logFiles = @(Get-ChildItem -LiteralPath $logs -Filter "winforge-*.log" -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 10)
+            $logFiles = @(Get-WinForgeNewestFirst -Files @(Get-ChildItem -LiteralPath $logs -Filter "winforge-*.log" -File -ErrorAction SilentlyContinue) | Select-Object -First 10)
             $logFiles += @(Get-ChildItem -LiteralPath $logs -Filter "abertura.log" -File -ErrorAction SilentlyContinue)
             $logFiles += @(Get-ChildItem -LiteralPath $logs -Filter "janela.log" -File -ErrorAction SilentlyContinue)
         }
@@ -1013,7 +1023,7 @@ function New-WinForgeSupportPackage {
         $reports = Join-Path $data "reports"
 
         if (Test-WinForgeRealFolder -Path $reports) {
-            $latest = @(Get-ChildItem -LiteralPath $reports -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @(".html", ".txt") } | Sort-Object LastWriteTime -Descending | Select-Object -First 2)
+            $latest = @(Get-WinForgeNewestFirst -Files @(Get-ChildItem -LiteralPath $reports -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @(".html", ".txt") }) | Select-Object -First 2)
 
             $copied = 0
 

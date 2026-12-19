@@ -2,11 +2,64 @@
 
 O detalhe de cada build do WinForge, da mais nova para a mais antiga. O resumo de cada versão publicada está no [CHANGELOG](../CHANGELOG.md).
 
+## Build 5.0.2
+
+A 5.0.2 é a revisão do sistema inteiro feita sobre a 5.0.1, em sete etapas: o código, o instalador, o desenho, cada função no Windows, os testes, as correções e a validação final.
+
+### Mudou para quem usa
+
+**Instalar, atualizar e desinstalar**
+- **A atualização que falha no meio volta inteira:** cada arquivo entra na lista do que volta antes de ser tocado. Com o disco cheio no meio da troca, volta também o que ficou pela metade, e a versão de antes abre como estava.
+- **Numa unidade de rede mapeada:** o instalador e o menu de texto abertos como Administrador recebem o caminho como `\\servidor\pasta`, que a execução elevada enxerga. Antes, o instalador não aparecia depois do aviso do Windows, e o menu de texto fechava na hora.
+- **Em 64 bits:** aberto por um programa de 32 bits, o WinForge, e também o instalador, abre de novo no PowerShell de 64 bits, que lê e grava a parte certa do registro.
+- **A desinstalação** tira também a marca de desativado que o Gerenciador de Tarefas grava para o monitor.
+- **A cópia da versão de antes** (`update\anterior`) sai depois de instalar e quando a versão nova abre depois da atualização. Fica quando algo falhou, porque é dela que os arquivos voltam.
+- **A atualização pela janela** não espera mais os 2 segundos que só o menu de texto usa.
+- **O log do instalador** diz o pedido, cada passo, a espera, os arquivos e o resultado, sem segredo.
+
+**A janela**
+- **Reaberta inteira:** a posição guardada é conferida contra a área útil de cada monitor, lida do Windows. A janela volta para o monitor que tem a maior parte dela, ou para o mais perto, com o tamanho cortado e a altura mínima baixada até a área útil, também da segunda abertura em diante.
+- **A barra lateral com o texto grande:** o nome que não cabe termina em reticências, e a dica de cada página tem o nome inteiro.
+- **Os ícones:** Criar ponto de restauração, Restauração do Sistema e o Otimizar do Início têm o mesmo ícone em todas as telas.
+- **As mensagens:** sem o erro do PowerShell cru. A frase diz o que fazer, e o motivo fica como detalhe técnico.
+
+**O menu de texto**
+- **De 40 a 96 colunas:** a frase de baixo do cabeçalho sai quando não cabe, e o nome do item que não cabe continua embaixo, com o recuo.
+- **No console de 80 colunas:** a linha de status, a pergunta longa e os ajustes com o aviso de notebook ficam alinhados.
+
+**Manutenção**
+- **O Histórico de mudanças** fica na ordem das anotações: a nova entra primeiro, e sai a anotada há mais tempo, mesmo com o relógio do PC errado.
+- **O aviso:** quando uma mudança não consegue entrar no Histórico, a tela e o log dizem isso, e a ação termina com ressalvas.
+- **O Otimizar:** a pergunta da Lixeira com o Esvaziar vermelho.
+
+**Limpeza**
+- **Remover atalhos quebrados**, também no Otimizar e no Verificar o PC, não entra em atalhos de pasta (junções e links) do Menu Iniciar.
+
+**Rede**
+- **Trocar o servidor DNS**, a limpeza do cache e os desfazer passam pelo WMI com prazo de 60 segundos.
+
+**Sobre o WinForge, o relatório e o instalador**
+- **O relatório HTML** nas cores e nos tamanhos do WinForge, nos dois temas.
+- **O Pacote de suporte e a limpeza dos logs** põem por último os arquivos com data no futuro: o log de hoje vai no pacote.
+- **O instalador de uma versão anterior** diz "Este instalador é da versão …" e "O WinForge instalado já está numa versão mais nova (…)".
+- **O ícone da bandeja** no tamanho pequeno do Windows.
+- **As preferências:** um `settings.json` com JSON de outro tipo conta como estragado. Ele fica guardado à parte, e as preferências voltam da cópia anterior ou ao padrão.
+
+### Por dentro
+- As leituras de centenas de chaves do registro usam uma lista no lugar de `+=`.
+- A ferramenta do pacote (`tools/New-WinForgePackage.ps1`) recusa arquivo fora do git e não deixa um zip pela metade.
+- Os comentários que contavam a história do código ficaram só com o porquê, e os `catch` vazios dizem por que o erro não importa.
+- Os textos: 5.925 nos três idiomas.
+
 ## Build 5.0.1
 
 A 5.0.1 corrige a janela do instalador, que não abria no Windows na 5.0.
-- **A janela do instalador abre:** na 5.0, instalar, atualizar e desinstalar caíam nas perguntas do console, porque o WPF recusava as cores do tema. O PowerShell entregava o pincel embrulhado num PSObject; agora o `SetupWindow.psm1` grava nos recursos da janela o objeto de dentro (`psobject.BaseObject`).
-- **O motivo vai para o log:** se a janela não abrir, a razão fica guardada (`Get-WinForgeSetupWindowFailure`) e vai para o log, em vez de o instalador cair no console sem explicação.
+
+### Mudou para quem usa
+
+**Instalar, atualizar e desinstalar**
+- **A janela do instalador abre:** na 5.0, o Windows recusava as cores do tema da janela, e instalar, atualizar e desinstalar caíam nas perguntas do console; a atualização com um clique seguia sem a janela pequena. Agora a janela abre.
+- **O motivo no log:** se a janela não abrir, a linha "Janela do instalador:" no log mais recente (`%LOCALAPPDATA%\WinForge\logs`) diz por quê.
 
 ## Build 5.0
 

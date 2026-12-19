@@ -9,7 +9,8 @@
 
 .DESCRIPTION
     A versão com janela é WinForge.Gui.ps1 (abra pelo WinForge.cmd). As duas usam os mesmos módulos e a mesma
-    tabela de navegação (modules\Navigation.psm1), então oferecem as mesmas ações na mesma ordem.
+    tabela de navegação (modules\Navigation.psm1), então oferecem as mesmas ações. O menu de texto segue a ordem da
+    tabela; a barra lateral da janela junta as páginas em quatro grupos (Cuidar, Consertar, Proteger e Configurar).
 
 .PARAMETER Action
     Menu     - abre o menu interativo (padrão).
@@ -58,7 +59,9 @@ $failureCode = $(if ([string]$Action -ieq "Check") { 3 } else { 1 })
 
 function Get-WinForgeStartupText {
     # As mensagens de antes dos módulos (ou de quando eles não carregaram). Com o Core carregado, valem Get-WinForgeText e
-    # o idioma do WinForge; sem ele, estas poucas mensagens trazem a tradução aqui mesmo, pelo idioma do Windows.
+    # o idioma do WinForge; sem ele, estas poucas mensagens trazem a tradução aqui mesmo, pelo idioma do Windows. A mesma
+    # função está no WinForge.Gui.ps1, de propósito: as duas rodam quando um arquivo do WinForge pode estar faltando, e um
+    # arquivo à parte para elas poderia faltar junto.
     param ([string]$Text)
 
     $command = Get-Command -Name Get-WinForgeText -CommandType Function -ErrorAction SilentlyContinue
@@ -176,7 +179,8 @@ if (-not [string]::IsNullOrWhiteSpace($Language)) {
 }
 
 if (-not [string]::IsNullOrWhiteSpace($ReportDirectory)) {
-    $relaunchArguments += "-ReportDirectory $(ConvertTo-WinForgeCommandLineArgument -Value $ReportDirectory)"
+    # Numa unidade de rede mapeada, como \\servidor\pasta: a execução elevada não enxerga a letra da unidade.
+    $relaunchArguments += "-ReportDirectory $(ConvertTo-WinForgeCommandLineArgument -Value (ConvertTo-WinForgeUncPath -Path $ReportDirectory))"
 }
 
 if ($Action -eq "Report") {
@@ -269,7 +273,8 @@ catch {
     $exitCode = $failureCode
     Write-Host ""
     $failure = $_.Exception.Message
-    try { $failure = ConvertTo-WinForgeReadableError -Text $failure } catch { }
+    # Sem o motivo legível (o módulo que falhou pode ser o dele), vai a mensagem original.
+    try { $failure = ConvertTo-WinForgeReadableError -Text $failure } catch { Write-Verbose "Motivo legível: $($_.Exception.Message)" }
     Write-Host (Get-WinForgeText 'O WinForge encontrou um erro e precisa fechar: {0}' "$failure") -ForegroundColor Red
 
     # Aberto pelo WinForge-Console.cmd (WINFORGE_FROM_CMD), quem pausa é o .cmd, uma vez só.

@@ -46,7 +46,9 @@ $ErrorActionPreference = "Continue"
 
 function Get-WinForgeStartupText {
     # As mensagens de antes dos módulos (ou de quando eles não carregaram). Com o Core carregado, valem Get-WinForgeText e
-    # o idioma do WinForge; sem ele, estas poucas mensagens trazem a tradução aqui mesmo, pelo idioma do Windows.
+    # o idioma do WinForge; sem ele, estas poucas mensagens trazem a tradução aqui mesmo, pelo idioma do Windows. A mesma
+    # função está no WinForge.Console.ps1, de propósito: as duas rodam quando um arquivo do WinForge pode estar faltando, e
+    # um arquivo à parte para elas poderia faltar junto.
     param ([string]$Text)
 
     $command = Get-Command -Name Get-WinForgeText -CommandType Function -ErrorAction SilentlyContinue
@@ -104,7 +106,8 @@ function Show-GuiStartupMessage {
 # novo, para não entrar em laço se o Windows não elevar.
 function Get-GuiLaunchScriptPath {
     # O caminho deste script para a execução elevada. Uma unidade de rede mapeada (Z:) só existe na sessão sem elevação:
-    # a execução elevada não a enxerga e terminaria sem janela, então o caminho vai como \\servidor\pasta.
+    # a execução elevada não a enxerga e terminaria sem janela, então o caminho vai como \\servidor\pasta. É a conta do
+    # ConvertTo-WinForgeUncPath, do Core, que aqui ainda não carregou.
     $path = $PSCommandPath
 
     try {
@@ -120,23 +123,39 @@ function Get-GuiLaunchScriptPath {
     return $path
 }
 
+function Get-GuiNativePowerShell {
+    # O PowerShell de 64 bits, quando esta execução roda em 32 bits num Windows de 64 bits (o atalho aberto por um programa
+    # de 32 bits): pela Sysnative, que só existe para os processos de 32 bits. Fora desse caso, "". É a conta do
+    # Get-WinForgeNativePowerShellPath, do Core, que aqui ainda não carregou.
+    if (-not [Environment]::Is64BitOperatingSystem -or [Environment]::Is64BitProcess) { return "" }
+
+    $native = [System.IO.Path]::Combine([Environment]::GetFolderPath("Windows"), "Sysnative", "WindowsPowerShell", "v1.0", "powershell.exe")
+    if (Test-Path -LiteralPath $native -PathType Leaf) { return $native }
+
+    return ""
+}
+
 function Start-GuiRelaunch {
     # Abre este script de novo, em STA e sem console, e devolve $true se o Windows abriu a nova execução. -Elevated pede o
     # Administrador (o aviso do Windows; recusado, devolve $false). -Handover: a nova execução espera esta fechar.
+    # -Native: no PowerShell de 64 bits (Get-GuiNativePowerShell), sem pedir nada e sem -Relaunched: a nova execução faz a
+    # partida de sempre (o Administrador, o STA), já em 64 bits. O pedido do Administrador sai dela, e não deste processo
+    # de 32 bits, que só enxerga a Sysnative.
     param (
         [string]$Page = "",
         [string]$Action = "",
         [switch]$Elevated,
-        [switch]$Handover
+        [switch]$Handover,
+        [switch]$Native
     )
 
-    $launchArgs = "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$(Get-GuiLaunchScriptPath)`" -Relaunched"
+    $launchArgs = "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$(Get-GuiLaunchScriptPath)`"$(if (-not $Native) { ' -Relaunched' })"
     if ($Handover) { $launchArgs += " -Handover" }
     if ($Page -match '^[a-z]+$') { $launchArgs += " -Page $Page" }
     if ($Action -match '^[a-z0-9][a-z0-9.-]*$') { $launchArgs += " -Action $Action" }
 
     try {
-        $hostExe = (Get-Process -Id $PID).Path
+        $hostExe = $(if ($Native) { Get-GuiNativePowerShell } else { (Get-Process -Id $PID).Path })
 
         if ($Elevated) {
             Start-Process -FilePath $hostExe -ArgumentList $launchArgs -Verb RunAs -WindowStyle Hidden -ErrorAction Stop
@@ -172,6 +191,11 @@ catch [System.UnauthorizedAccessException] {
 catch {
     # Nenhuma janela aberta.
 }
+
+# Aberta num PowerShell de 32 bits (Get-GuiNativePowerShell), a janela abre de novo no de 64 bits, sem pedir nada: o de
+# 32 bits lê outra parte do registro e das pastas do sistema, e os ajustes e a instalação iriam para o lugar errado. Sem
+# conseguir, segue como antes.
+if (-not $windowOpen -and -not $Relaunched -and (Get-GuiNativePowerShell) -and (Start-GuiRelaunch -Page $Page -Action $Action -Native)) { exit }
 
 if (-not $windowOpen -and ((-not $isAdmin -and -not $Relaunched) -or -not $isSta)) {
     if ($Relaunched) {
@@ -994,7 +1018,7 @@ function New-GuiButton {
     [void]$row.Children.Add($label)
 
     # O desenho do ícone tem uma folga de uns 2 pixels à esquerda (o traço não encosta na caixa dele): o lado do ícone
-    # perde esses 2 pixels de espaçamento, e o conteúdo fica no meio do botão (antes parecia puxado para a direita).
+    # perde esses 2 pixels de espaçamento, para o conteúdo ficar no meio do botão, e não puxado para a direita.
     try {
         $padding = $button.Padding
         $button.Padding = New-Object System.Windows.Thickness ([Math]::Max(0.0, [double]$padding.Left - 2.0), $padding.Top, $padding.Right, $padding.Bottom)
@@ -1187,6 +1211,54 @@ public struct FlashInfo
 
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern bool FlashWindowEx(ref FlashInfo info);
+
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+public struct MonitorRect
+{
+    public int Left;
+    public int Top;
+    public int Right;
+    public int Bottom;
+}
+
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+public struct MonitorInfo
+{
+    public int Size;
+    public MonitorRect Monitor;
+    public MonitorRect Work;
+    public uint Flags;
+}
+
+public delegate bool MonitorEnumProc(System.IntPtr monitor, System.IntPtr hdc, System.IntPtr rect, System.IntPtr data);
+
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern bool EnumDisplayMonitors(System.IntPtr hdc, System.IntPtr clip, MonitorEnumProc callback, System.IntPtr data);
+
+[System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+public static extern bool GetMonitorInfo(System.IntPtr monitor, ref MonitorInfo info);
+
+// Cada monitor: o retângulo inteiro, a área útil (sem a barra de tarefas) e 1 no principal, em pixels.
+public static int[][] GetMonitors()
+{
+    System.Collections.Generic.List<int[]> found = new System.Collections.Generic.List<int[]>();
+    MonitorEnumProc callback = delegate(System.IntPtr monitor, System.IntPtr hdc, System.IntPtr rect, System.IntPtr data)
+    {
+        MonitorInfo info = new MonitorInfo();
+        info.Size = System.Runtime.InteropServices.Marshal.SizeOf(typeof(MonitorInfo));
+
+        if (GetMonitorInfo(monitor, ref info))
+        {
+            found.Add(new int[] { info.Monitor.Left, info.Monitor.Top, info.Monitor.Right, info.Monitor.Bottom, info.Work.Left, info.Work.Top, info.Work.Right, info.Work.Bottom, (int)(info.Flags & 1) });
+        }
+
+        return true;
+    };
+
+    EnumDisplayMonitors(System.IntPtr.Zero, System.IntPtr.Zero, callback, System.IntPtr.Zero);
+    System.GC.KeepAlive(callback);
+    return found.ToArray();
+}
 '@
 }
 
@@ -3374,7 +3446,7 @@ function Start-GuiAction {
         $pagesView.Visibility = "Visible"
         $runView.Visibility = "Collapsed"
         Set-GuiTaskbarProgress -State None
-        [void](Show-GuiMessage -Icon Error -Title (Get-WinForgeText "`"{0}`" não começou" "$Label") -Text (Get-WinForgeText "Tente de novo. Se continuar, feche e abra o WinForge.`n`nDetalhe técnico: {0}" "$($_.Exception.Message)"))
+        [void](Show-GuiMessage -Icon Error -Title (Get-WinForgeText "`"{0}`" não começou" "$Label") -Text (Get-WinForgeText "Tente de novo. Se continuar, feche e abra o WinForge.`n`nDetalhe técnico: {0}" "$(ConvertTo-WinForgeReadableError -Text $_.Exception.Message)"))
     }
 }
 
@@ -3527,7 +3599,8 @@ function Invoke-GuiNavItem {
         Start-GuiAction -Label $Item.Label -Command (Get-GuiNavCommand -Item $Item) -RequiresAdmin ([bool]$Item.RequiresAdmin) -NavId ([string]$Item.Id)
     }
     catch {
-        [void](Show-GuiMessage -Icon Error -Title (Get-WinForgeText "`"{0}`" não começou" "$($Item.Label)") -Text $_.Exception.Message)
+        # O mesmo texto de quando a ação não começa dentro de Start-GuiAction: o que fazer, e o motivo como detalhe técnico.
+        [void](Show-GuiMessage -Icon Error -Title (Get-WinForgeText "`"{0}`" não começou" "$($Item.Label)") -Text (Get-WinForgeText "Tente de novo. Se continuar, feche e abra o WinForge.`n`nDetalhe técnico: {0}" "$(ConvertTo-WinForgeReadableError -Text $_.Exception.Message)"))
     }
 }
 
@@ -5284,13 +5357,15 @@ function New-GuiHealthButtons {
 
     $buttons = New-Object System.Windows.Controls.WrapPanel
 
-    foreach ($entry in @(@{ Id = "maintenance.checkup"; Icon = "scan" }, @{ Id = "maintenance.recommended"; Icon = "sparkles" })) {
-        $navItem = Get-WinForgeNavItem -Id $entry.Id
+    # O ícone de cada botão é o do item na navegação (Get-WinForgeIconName), o mesmo da página Manutenção: um ícone para
+    # cada ação, em todas as telas.
+    foreach ($id in @("maintenance.checkup", "maintenance.recommended")) {
+        $navItem = Get-WinForgeNavItem -Id $id
 
         if ($null -eq $navItem) { continue }
 
         $needsAdmin = ([bool]$navItem.RequiresAdmin -and -not $script:IsAdmin)
-        $go = New-GuiButton -Text $navItem.Label -Kind $(if ($entry.Id -eq $PrimaryId) { "Primary" } else { "Secondary" }) -Icon $(if ($needsAdmin) { "admin" } else { $entry.Icon }) -Tag $navItem
+        $go = New-GuiButton -Text $navItem.Label -Kind $(if ($id -eq $PrimaryId) { "Primary" } else { "Secondary" }) -Icon $(if ($needsAdmin) { "admin" } else { Get-WinForgeIconName -Id $id }) -Tag $navItem
         $tip = @(@([string]$navItem.Description, $(if ($needsAdmin) { (Get-WinForgeText 'Pede Administrador ao executar') } else { "" })) | Where-Object { -not [string]::IsNullOrEmpty($_) })
         if ($tip.Count -gt 0) { $go.ToolTip = ($tip -join "`n") }
         if ($needsAdmin) { Set-GuiAutomationName -Element $go -Name "$($navItem.Label)$(Get-WinForgeText '. Pede Administrador ao executar')" }
@@ -6216,7 +6291,7 @@ function New-GuiTweakRow {
             Start-GuiAction -Label $tweak.Name -Command (Get-GuiTweakCommand -Id $tweak.Id -Ask:(-not $known) -Want $want) -RequiresAdmin ([bool]$tweak.RequiresAdmin) -FocusTweak ([string]$tweak.Id) -InPlace
         }
         catch {
-            [void](Show-GuiMessage -Icon Error -Title (Get-WinForgeText "`"{0}`" não começou" "$($tweak.Name)") -Text $_.Exception.Message)
+            [void](Show-GuiMessage -Icon Error -Title (Get-WinForgeText "`"{0}`" não começou" "$($tweak.Name)") -Text (Get-WinForgeText "Tente de novo. Se continuar, feche e abra o WinForge.`n`nDetalhe técnico: {0}" "$(ConvertTo-WinForgeReadableError -Text $_.Exception.Message)"))
         }
     })
 
@@ -7239,14 +7314,20 @@ function Add-GuiNavButton {
     $button.Tag = $Id
     Set-GuiAutomationName -Element $button -Name $Title
 
+    # O nome inteiro na dica, em todas as páginas: com o texto do Windows grande, uma palavra maior que a barra termina em
+    # reticências (abaixo), e a dica mostra o que ficou de fora.
     if ($Shortcut) {
         $button.ToolTip = "$Title ($Shortcut)"
         [System.Windows.Automation.AutomationProperties]::SetAcceleratorKey($button, $Shortcut)
     }
+    else {
+        $button.ToolTip = $Title
+    }
 
     # O ícone à esquerda e o nome no resto da linha. Com o texto do Windows grande, o nome que não cabe na barra passa
     # para a linha de baixo, entre as palavras ("Ajustes do / Windows"); uma palavra maior que a barra inteira não é
-    # partida no meio (WrapWithOverflow). Do tamanho normal, a linha fica como era.
+    # partida no meio (WrapWithOverflow) e termina em reticências ("Personaliza…", a 200% ou mais), em vez de cortada
+    # na borda no meio de uma letra. Do tamanho normal, a linha fica como era.
     $row = New-Object System.Windows.Controls.DockPanel
     $row.LastChildFill = $true
 
@@ -7257,6 +7338,7 @@ function Add-GuiNavButton {
 
     $label = New-GuiText -Text $Title -Size $script:Type.Body
     $label.TextWrapping = "WrapWithOverflow"
+    $label.TextTrimming = "CharacterEllipsis"
     $label.VerticalAlignment = "Center"
     # A barra lateral é montada uma vez: o tamanho acompanha o do texto do Windows pelo recurso, sem refazer o botão.
     $label.SetResourceReference([System.Windows.Controls.TextBlock]::FontSizeProperty, "BodySize")
@@ -7394,7 +7476,8 @@ $copyButton.Add_Click({
         $copyButton.Content = (Get-WinForgeText 'Copiado')
     }
     catch {
-        [void](Show-GuiMessage -Icon Warning -Title (Get-WinForgeText 'Não foi possível copiar') -Text "$($_.Exception.Message)")
+        # O caso comum é outro programa segurando a área de transferência; o motivo do Windows vai como detalhe técnico.
+        [void](Show-GuiMessage -Icon Warning -Title (Get-WinForgeText 'Não foi possível copiar') -Text (Get-WinForgeText "Outro programa pode estar usando a área de transferência. Tente de novo.`n`nDetalhe técnico: {0}" "$(ConvertTo-WinForgeReadableError -Text $_.Exception.Message)"))
     }
 })
 
@@ -7413,7 +7496,7 @@ $saveButton.Add_Click({
         }
     }
     catch {
-        [void](Show-GuiMessage -Icon Warning -Title (Get-WinForgeText 'Não foi possível salvar') -Text "$($_.Exception.Message)")
+        [void](Show-GuiMessage -Icon Warning -Title (Get-WinForgeText 'Não foi possível salvar') -Text (Get-WinForgeText "Escolha outra pasta ou outro nome e tente de novo.`n`nDetalhe técnico: {0}" "$(ConvertTo-WinForgeReadableError -Text $_.Exception.Message)"))
     }
 })
 
@@ -7720,18 +7803,46 @@ $window.Add_Activated({
 })
 
 # --- Tamanho e posição da janela (settings.json) --------------------------------------------------------------------
-function Restore-GuiWindowBounds {
+function Get-GuiMonitorWorkArea {
+    # As áreas úteis dos monitores de agora, em pontos da janela (Resolve-WinForgeWindowBounds escolhe uma). Sem a leitura do
+    # Windows, o retângulo de todas as telas, como antes.
     try {
-        $screen = [PSCustomObject]@{
+        $monitors = @(
+            foreach ($monitor in [WinForge.NativeWindow]::GetMonitors()) {
+                [PSCustomObject]@{
+                    Left = $monitor[0]; Top = $monitor[1]; Right = $monitor[2]; Bottom = $monitor[3]
+                    WorkLeft = $monitor[4]; WorkTop = $monitor[5]; WorkRight = $monitor[6]; WorkBottom = $monitor[7]
+                    Primary = ($monitor[8] -eq 1)
+                }
+            }
+        )
+
+        $areas = @(ConvertTo-WinForgeDipWorkArea -Monitors $monitors -PrimaryDipWidth ([System.Windows.SystemParameters]::PrimaryScreenWidth))
+
+        if ($areas.Count -gt 0) { return $areas }
+    }
+    catch {
+        Write-Verbose "Monitores: $($_.Exception.Message)"
+    }
+
+    return @([PSCustomObject]@{
             Left   = [System.Windows.SystemParameters]::VirtualScreenLeft
             Top    = [System.Windows.SystemParameters]::VirtualScreenTop
             Width  = [System.Windows.SystemParameters]::VirtualScreenWidth
             Height = [System.Windows.SystemParameters]::VirtualScreenHeight
-        }
+        })
+}
 
-        $bounds = Resolve-WinForgeWindowBounds -Saved (Get-WinForgeSetting -Name "Window") -Screen $screen -MinWidth $window.MinWidth -MinHeight $window.MinHeight
+function Restore-GuiWindowBounds {
+    try {
+        $bounds = Resolve-WinForgeWindowBounds -Saved (Get-WinForgeSetting -Name "Window") -WorkAreas @(Get-GuiMonitorWorkArea) -MinWidth $window.MinWidth -MinHeight $window.MinHeight
 
         if ($null -ne $bounds) {
+            # Numa tela mais baixa (ou estreita) que o mínimo do XAML, o mínimo desce até a área útil, como na primeira
+            # abertura (Limit-GuiWindowToWorkArea): sem isso, o WPF faria a janela passar da barra de tarefas.
+            if ($bounds.MinWidth -lt $window.MinWidth) { $window.MinWidth = $bounds.MinWidth }
+            if ($bounds.MinHeight -lt $window.MinHeight) { $window.MinHeight = $bounds.MinHeight }
+
             $window.WindowStartupLocation = "Manual"
             $window.Left = $bounds.Left
             $window.Top = $bounds.Top
@@ -7749,8 +7860,8 @@ function Restore-GuiWindowBounds {
 function Limit-GuiWindowToWorkArea {
     # A janela inteira cabe na área útil da tela (sem a barra de tarefas): num notebook de 1366 x 768, ou com a escala de
     # 125% ou 150%, o tamanho padrão passaria da borda de baixo e a barra de título sairia da tela. Só na primeira
-    # abertura (sem posição guardada): a posição e o tamanho guardados podem ser de um segundo monitor, maior que a tela
-    # principal, e Restore-GuiWindowBounds já os confere contra a área de todos os monitores.
+    # abertura (sem posição guardada): da segunda em diante, Restore-GuiWindowBounds confere a posição e o tamanho
+    # guardados contra a área útil do monitor em que a janela abre.
     if ($window.WindowStartupLocation -eq "Manual") { return }
 
     try {

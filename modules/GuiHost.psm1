@@ -713,7 +713,7 @@ if (-not $global:WinForgeGuiReady) {
     }
 
     # Programas nativos são executados por Invoke-WinForgeNative / Invoke-WinForgeCapture (Core), que capturam
-    # stdout e stderr; não há mais funções de atalho para winget, dism e outros neste runspace.
+    # stdout e stderr.
     foreach ($name in $WinForgeGuiModules) {
         $modulePath = Join-Path $WinForgeGuiModuleRoot "$name.psm1"
 
@@ -728,11 +728,13 @@ if (-not $global:WinForgeGuiReady) {
 
     Initialize-WinForgeEnvironment
 
+    # Sem o log (a pasta sem permissão, o disco cheio), a ação roda do mesmo jeito.
     try { [void](Start-WinForgeLogging) } catch { }
 
     $global:WinForgeGuiReady = $true
 }
 
+# Zerar o desfecho só troca uma tabela; se falhar, a ação grava o dela no fim (Exit-WinForgeAction).
 try { Reset-WinForgeOutcome } catch { }
 
 try {
@@ -741,6 +743,8 @@ try {
     & $commandBlock | Out-Default
 }
 catch {
+    # A falha da ação aparece de qualquer jeito: sem o motivo legível, vai o original; sem a tradução, o rótulo em
+    # português; sem o desfecho gravado, a janela conta a falha pela saída.
     $failure = $_.Exception.Message
     try { $failure = ConvertTo-WinForgeReadableError -Text $failure } catch { }
 
@@ -1256,7 +1260,8 @@ function Close-WinForgeGuiSession {
         }
 
         elseif ($Session.Status -ne "Idle" -or $null -ne $Session.Runspace) {
-            # Fecha o log da sessão (Start-Transcript) antes de descartar o runspace.
+            # Fecha o log da sessão (Start-Transcript) antes de descartar o runspace; sem conseguir, ele é descartado do mesmo
+            # jeito.
             $closer = [System.Management.Automation.PowerShell]::Create()
             $closer.Runspace = $Session.Runspace
             [void]$closer.AddScript('if ($global:WinForgeGuiReady) { try { Stop-WinForgeLogging } catch { } }', $false)
@@ -1857,15 +1862,52 @@ function Get-WinForgeOutputFileName {
 }
 
 
+function ConvertTo-WinForgeDipWorkArea {
+    <#
+    As áreas úteis dos monitores (sem a barra de tarefas), lidas do Windows em pixels, nos pontos da janela. Monitors: Left,
+    Top, Right e Bottom do monitor inteiro, WorkLeft, WorkTop, WorkRight e WorkBottom da área útil, e Primary. A janela
+    segue a escala do sistema, um fator só para todos os monitores: a largura do monitor principal em pontos
+    (PrimaryDipWidth, do WPF) dividida pela largura dele em pixels. Sem o principal ou sem a medida, devolve uma lista vazia.
+    #>
+    param (
+        [AllowEmptyCollection()][object[]]$Monitors = @(),
+        [double]$PrimaryDipWidth = 0
+    )
+
+    $primary = @($Monitors | Where-Object { $null -ne $_ -and $_.Primary }) | Select-Object -First 1
+
+    if ($null -eq $primary -or $PrimaryDipWidth -le 0) { return @() }
+
+    $pixels = [double]$primary.Right - [double]$primary.Left
+    if ($pixels -le 0) { return @() }
+
+    $scale = $PrimaryDipWidth / $pixels
+
+    return @(
+        foreach ($monitor in @($Monitors | Where-Object { $null -ne $_ })) {
+            $width = ([double]$monitor.WorkRight - [double]$monitor.WorkLeft) * $scale
+            $height = ([double]$monitor.WorkBottom - [double]$monitor.WorkTop) * $scale
+
+            if ($width -le 0 -or $height -le 0) { continue }
+
+            [PSCustomObject]@{ Left = [double]$monitor.WorkLeft * $scale; Top = [double]$monitor.WorkTop * $scale; Width = $width; Height = $height }
+        }
+    )
+}
+
+
 function Resolve-WinForgeWindowBounds {
     <#
-    Valida o tamanho e a posição guardados da janela. Devolve Left/Top/Width/Height/Maximized prontos para usar, ou
-    $null quando nada foi guardado ou a janela ficaria fora das telas atuais (monitor desligado, resolução menor).
-    Screen é a área virtual de todas as telas (Left, Top, Width, Height).
+    Valida o tamanho e a posição guardados da janela contra as áreas úteis dos monitores de agora (WorkAreas, em pontos,
+    sem a barra de tarefas). A janela volta para o monitor que tem a maior parte dela (sem nenhum, o mais perto: um
+    monitor desligado, o arranjo trocado) e cabe inteira na área útil dele: o tamanho é cortado e a posição é puxada para
+    dentro. A altura e a largura mínimas descem até a área útil, como na primeira abertura (MinWidth e MinHeight da
+    resposta, para a janela usar). Devolve Left/Top/Width/Height/Maximized/MinWidth/MinHeight, ou $null quando nada foi
+    guardado, o guardado não serve ou não há área útil.
     #>
     param (
         $Saved,
-        [Parameter(Mandatory)]$Screen,
+        [AllowEmptyCollection()][object[]]$WorkAreas = @(),
         [double]$MinWidth = 860,
         [double]$MinHeight = 540
     )
@@ -1888,20 +1930,51 @@ function Resolve-WinForgeWindowBounds {
 
     if ([double]::IsNaN($width) -or [double]::IsNaN($height) -or [double]::IsNaN($left) -or [double]::IsNaN($top)) { return $null }
 
-    $width = [Math]::Max($MinWidth, [Math]::Min($width, [double]$Screen.Width))
-    $height = [Math]::Max($MinHeight, [Math]::Min($height, [double]$Screen.Height))
+    $areas = @($WorkAreas | Where-Object { $null -ne $_ -and [double]$_.Width -gt 0 -and [double]$_.Height -gt 0 })
+    if ($areas.Count -eq 0) { return $null }
 
-    # Pelo menos um pedaço da barra de título (80 x 40) precisa continuar visível, para a janela poder ser arrastada.
-    $visibleWidth = [Math]::Min($left + $width, $Screen.Left + $Screen.Width) - [Math]::Max($left, $Screen.Left)
-    $visibleHeight = [Math]::Min($top + 40, $Screen.Top + $Screen.Height) - [Math]::Max($top, $Screen.Top)
+    # O monitor da janela: o que tem a maior parte dela; sem nenhum, o mais perto dela.
+    $area = $null
+    $best = -1.0
 
-    if ($visibleWidth -lt 80 -or $visibleHeight -lt 40) { return $null }
+    foreach ($candidate in $areas) {
+        $overlapWidth = [Math]::Min($left + $width, [double]$candidate.Left + [double]$candidate.Width) - [Math]::Max($left, [double]$candidate.Left)
+        $overlapHeight = [Math]::Min($top + $height, [double]$candidate.Top + [double]$candidate.Height) - [Math]::Max($top, [double]$candidate.Top)
+        $overlap = [Math]::Max(0.0, $overlapWidth) * [Math]::Max(0.0, $overlapHeight)
+
+        if ($overlap -gt $best) { $best = $overlap; $area = $candidate }
+    }
+
+    if ($best -le 0) {
+        $nearest = [double]::MaxValue
+
+        foreach ($candidate in $areas) {
+            $gapX = [Math]::Max(0.0, [Math]::Max([double]$candidate.Left - ($left + $width), $left - ([double]$candidate.Left + [double]$candidate.Width)))
+            $gapY = [Math]::Max(0.0, [Math]::Max([double]$candidate.Top - ($top + $height), $top - ([double]$candidate.Top + [double]$candidate.Height)))
+            $distance = $gapX * $gapX + $gapY * $gapY
+
+            if ($distance -lt $nearest) { $nearest = $distance; $area = $candidate }
+        }
+    }
+
+    $areaLeft = [double]$area.Left
+    $areaTop = [double]$area.Top
+    $areaWidth = [double]$area.Width
+    $areaHeight = [double]$area.Height
+
+    $minimumWidth = [Math]::Floor([Math]::Min($MinWidth, $areaWidth))
+    $minimumHeight = [Math]::Floor([Math]::Min($MinHeight, $areaHeight))
+
+    $width = [Math]::Max($minimumWidth, [Math]::Min($width, $areaWidth))
+    $height = [Math]::Max($minimumHeight, [Math]::Min($height, $areaHeight))
+    $left = [Math]::Max($areaLeft, [Math]::Min($left, $areaLeft + $areaWidth - $width))
+    $top = [Math]::Max($areaTop, [Math]::Min($top, $areaTop + $areaHeight - $height))
 
     $maximized = $false
     $property = $Saved.PSObject.Properties["Maximized"]
     if ($null -ne $property) { $maximized = [bool]$property.Value }
 
-    return [PSCustomObject]@{ Left = $left; Top = $top; Width = $width; Height = $height; Maximized = $maximized }
+    return [PSCustomObject]@{ Left = $left; Top = $top; Width = $width; Height = $height; Maximized = $maximized; MinWidth = $minimumWidth; MinHeight = $minimumHeight }
 }
 
 

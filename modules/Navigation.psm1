@@ -359,7 +359,7 @@ function Get-WinForgeNavigation {
             -Description (Get-WinForgeText 'Abre nas Configurações o que abre junto com o Windows') -Detail (Get-WinForgeText 'Abre nas Configurações do Windows, em Aplicativos, Inicialização, o que abre junto com o Windows') -Shortcut "StartupApps")
     )
 
-    $pages += New-WinForgeNavPage -Id "network" -Title (Get-WinForgeText 'Rede') -Summary (Get-WinForgeText 'Do mais simples ao que mexe mais: ver, testar, medir e consertar a conexão.') -Items @(
+    $pages += New-WinForgeNavPage -Id "network" -Title (Get-WinForgeText 'Rede') -Summary (Get-WinForgeText 'Veja, teste, meça e conserte a conexão.') -Items @(
         (New-WinForgeNavItem -Id "network.info" -Label (Get-WinForgeText 'Informações de rede') -Group (Get-WinForgeText 'Ver e testar') `
             -Keywords (Get-WinForgeText 'ip gateway adaptador mac endereço internet dns meu público ipconfig placa proxy ssid banda canal') `
             -Description (Get-WinForgeText 'Adaptadores, Wi-Fi, IP, DNS, gateway, proxy e IP público') -Detail (Get-WinForgeText 'Adaptadores, rede Wi-Fi, IP, DNS, gateway, proxy e IP público') -Command "Show-WinForgeNetworkInfo"),
@@ -421,7 +421,7 @@ function Get-WinForgeNavigation {
     # do Windows que o WinForge não faz. A cor de destaque se escolhe nas Configurações: o Windows não tem um jeito
     # documentado de um programa trocá-la (os valores do registro não são documentados e nem sempre pegam na hora).
     $pages += New-WinForgeNavPage -Id "personalize" -Title (Get-WinForgeText 'Personalização') -Kind Tweaks `
-        -Summary (Get-WinForgeText 'O visual do Windows: barra de tarefas, área de trabalho, cores e tela de bloqueio.') -Items @(
+        -Summary (Get-WinForgeText 'Barra de tarefas, área de trabalho, cores, tela de bloqueio.') -Items @(
         (New-WinForgeNavItem -Id "personalize.accent-color" -Label (Get-WinForgeText 'Cor de destaque') -ListCategory (Get-WinForgeText 'Cores e transparência') `
             -Keywords (Get-WinForgeText 'cor accent azul verde roxo vermelho rosa laranja cinza automática colorir') `
             -Description (Get-WinForgeText 'Abre as Cores do Windows, onde se escolhe a cor') -Detail (Get-WinForgeText 'Abre nas Configurações do Windows as Cores, onde se escolhe a cor de destaque') -Shortcut "Colors"),

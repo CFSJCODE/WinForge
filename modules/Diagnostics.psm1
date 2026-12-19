@@ -659,8 +659,8 @@ function Show-WinForgeSystemInfo {
         Write-WinForgeKeyValue -Label (Get-WinForgeText 'Velocidade configurada') -Value $ramClockText
         Write-WinForgeKeyValue -Label "XMP/EXPO" -Value (Get-WinForgeExpoXmpStatus -State $xmp)
 
-        # A nota fica junto do valor que ela explica (antes ia para o fim da tela, depois dos discos), quando o valor é uma
-        # dedução da velocidade (ligado ou na velocidade padrão).
+        # A nota fica junto do valor que ela explica, quando o valor é uma dedução da velocidade (ligado ou na velocidade
+        # padrão).
         if ($xmp.State -in @("On", "Standard")) {
             Write-WinForgeStatus -Type Info -Message (Get-WinForgeText 'XMP/EXPO é deduzido da velocidade em uso; o Windows não informa o perfil escolhido na BIOS.')
         }
@@ -2880,7 +2880,7 @@ function Show-WinForgeCriticalEvents {
         }
 
         # O desligamento inesperado registra dois eventos (Kernel-Power 41 e EventLog 6008), que viram uma linha só, com a
-        # contagem do que tiver mais registros: os grupos contam essa linha uma vez (antes, "em 4 grupos" com 3 linhas).
+        # contagem do que tiver mais registros: os grupos contam essa linha uma vez.
         $shutdown = @($summary | Where-Object { (Get-WinForgeEventCause -Provider $_.Provider -Id $_.Id) -eq "desligamento-inesperado" })
         $groupCount = $groups.Count - [Math]::Max(0, $shutdown.Count - 1)
 

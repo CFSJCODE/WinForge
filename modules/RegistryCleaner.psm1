@@ -173,7 +173,8 @@ function Get-WinForgeRegistryChildValues {
     # As subchaves de uma chave, cada uma com os valores dela (Name, Path, Values). Chave ausente ou sem acesso = vazio.
     param ([Parameter(Mandatory)][string]$Path)
 
-    $children = @()
+    # Uma lista, e não um array com +=: uma chave pode ter milhares de subchaves, e cada += copiaria o array inteiro.
+    $children = New-Object System.Collections.Generic.List[object]
 
     try {
         foreach ($key in @(Get-ChildItem -LiteralPath $Path -ErrorAction Stop)) {
@@ -183,14 +184,15 @@ function Get-WinForgeRegistryChildValues {
                 $values[[string]$name] = $key.GetValue($name, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
             }
 
-            $children += [PSCustomObject]@{ Name = $key.PSChildName; Path = $key.PSPath -replace '^Microsoft\.PowerShell\.Core\\Registry::HKEY_LOCAL_MACHINE', 'HKLM:' -replace '^Microsoft\.PowerShell\.Core\\Registry::HKEY_CURRENT_USER', 'HKCU:'; Values = $values }
+            $child = [PSCustomObject]@{ Name = $key.PSChildName; Path = $key.PSPath -replace '^Microsoft\.PowerShell\.Core\\Registry::HKEY_LOCAL_MACHINE', 'HKLM:' -replace '^Microsoft\.PowerShell\.Core\\Registry::HKEY_CURRENT_USER', 'HKCU:'; Values = $values }
+            $children.Add($child)
         }
     }
     catch {
         return @()
     }
 
-    return @($children)
+    return $children.ToArray()
 }
 
 

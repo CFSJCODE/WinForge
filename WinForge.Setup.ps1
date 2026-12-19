@@ -67,6 +67,13 @@ param (
 $ErrorActionPreference = "Continue"
 
 # --- Atualização sem os módulos -------------------------------------------------------------------------
+function Get-WinForgeSetupWaitProcessId {
+    # Os números de processo do -WaitProcessId ("123,456"); o que não é um número maior que zero fica de fora. Aqui, e não
+    # num módulo: a atualização sem os módulos (Invoke-WinForgeSetupUpdateFallback) também espera.
+    return @("$WaitProcessId" -split ',' | ForEach-Object { $number = 0; if ([int]::TryParse(([string]$_).Trim(), [ref]$number) -and $number -gt 0) { $number } })
+}
+
+
 function Invoke-WinForgeSetupUpdateFallback {
     <#
     O modo -Update quando os módulos da versão nova não carregam (um arquivo bloqueado pelo antivírus, por exemplo) ou
@@ -76,7 +83,7 @@ function Invoke-WinForgeSetupUpdateFallback {
     #>
     param ([ValidateSet("Load", "Error")][string]$Cause = "Load")
 
-    $ids = @("$WaitProcessId" -split ',' | ForEach-Object { $number = 0; if ([int]::TryParse(([string]$_).Trim(), [ref]$number) -and $number -gt 0) { $number } })
+    $ids = @(Get-WinForgeSetupWaitProcessId)
     $deadline = (Get-Date).AddSeconds(120)
 
     while ((Get-Date) -lt $deadline -and @($ids | Where-Object { $null -ne (Get-Process -Id $_ -ErrorAction SilentlyContinue) }).Count -gt 0) {
@@ -186,6 +193,32 @@ catch {
     exit 1
 }
 
+# Num Windows de 64 bits, o instalador roda no PowerShell de 64 bits. Aberto por um programa de 32 bits (um desinstalador
+# de outro fabricante, por exemplo), ele leria a parte de 32 bits do registro e de Arquivos de Programas: não acharia a
+# entrada em Aplicativos instalados, e a desinstalação a deixaria para trás. O mesmo pedido segue no de 64 bits
+# (Get-WinForgeNativePowerShellPath), no mesmo console, e o código de saída volta a quem abriu.
+$native = Get-WinForgeNativePowerShellPath
+
+if ($native) {
+    $forward = "-NoProfile -ExecutionPolicy Bypass -File $(ConvertTo-WinForgeCommandLineArgument -Value $PSCommandPath)"
+
+    foreach ($name in @($PSBoundParameters.Keys)) {
+        $value = $PSBoundParameters[$name]
+
+        if ($value -is [System.Management.Automation.SwitchParameter]) { if ($value.IsPresent) { $forward += " -$name" } }
+        elseif (-not [string]::IsNullOrEmpty([string]$value)) { $forward += " -$name $(ConvertTo-WinForgeCommandLineArgument -Value ([string]$value))" }
+    }
+
+    try {
+        $process = Start-Process -FilePath $native -ArgumentList $forward -NoNewWindow -Wait -PassThru -ErrorAction Stop
+        exit $process.ExitCode
+    }
+    catch {
+        # Sem o de 64 bits, segue neste, como antes.
+        Write-Verbose "PowerShell de 64 bits: $($_.Exception.Message)"
+    }
+}
+
 Set-WinForgeConsoleEncoding
 
 # A janela do instalador (o grupo Setup de modules\Modules.psd1). Opcional: sem ela, o console.
@@ -212,9 +245,19 @@ if (-not $NoWindow) {
 }
 
 
+# Sem console à vista (a preparação e a troca da atualização, e a execução elevada que só mostra a janela), o log da
+# sessão é o único registro do que aconteceu: os motivos que os módulos dão em Write-Verbose vão para ele também. No
+# console à vista, eles ficam de fora, como no resto do WinForge.
+function Enable-WinForgeSetupDetailLog {
+    Set-Variable -Name VerbosePreference -Value "Continue" -Scope Global
+}
+
+
 # --- Preparar a atualização (como Administrador, pelo WinForge.Setup.ps1 já instalado) -------------------
 if ($StageUpdate) {
     [void](Start-WinForgeLogging)
+    Enable-WinForgeSetupDetailLog
+    Write-Verbose "Preparar a atualização para a $Version, da pasta $PSScriptRoot (esperar: $WaitProcessId; abrir de novo: $Reopen)"
 
     $installed = Get-WinForgeFullPath -Path $PSScriptRoot
 
@@ -230,6 +273,7 @@ if ($StageUpdate) {
         }
 
         $staged = New-WinForgeProtectedUpdateSource -ZipPath $ZipPath -Sha256 $Sha256 -CurrentRoot $installed -PackageRoot $PackageRoot
+        Write-Verbose "Versão nova conferida e extraída em $staged"
 
         try {
             $setup = Join-Path $staged "WinForge.Setup.ps1"
@@ -248,12 +292,11 @@ if ($StageUpdate) {
     catch {
         # Nada foi trocado: espera o WinForge fechar, grava o motivo para ele mostrar ao abrir e abre de novo a versão de
         # agora. Se nem isso der, o caminho de sempre.
-        $reason = ([string]$_.Exception.Message).TrimEnd('.')
+        $reason = (ConvertTo-WinForgeReadableError -Text ([string]$_.Exception.Message)).TrimEnd('.')
         Write-Verbose "Preparar a atualização: $reason"
 
         try {
-            $ids = @($WaitProcessId -split ',' | ForEach-Object { $number = 0; if ([int]::TryParse(([string]$_).Trim(), [ref]$number) -and $number -gt 0) { $number } })
-            [void](Wait-WinForgeProcessExit -ProcessId $ids)
+            [void](Wait-WinForgeProcessExit -ProcessId @(Get-WinForgeSetupWaitProcessId))
             Save-WinForgeUpdateResult -From (Get-WinForgePackageBuild -Root $installed) -To $Version -Ok $false -ErrorText $reason
             if ($Reopen) { Open-WinForgeCopy -Root $installed -Kind $Reopen -Page "app" }
         }
@@ -318,7 +361,8 @@ function Get-WinForgeSetupArguments {
     <#
     A linha de comando para abrir este instalador de novo (como Administrador, a cópia que desinstala, ou no console
     quando a janela não abriu). Hidden: o console fica escondido, porque a janela mostra tudo; sem a janela (-NoWindow, ou
-    sem os módulos dela), a nova execução já vai direto para o console.
+    sem os módulos dela), a nova execução já vai direto para o console. Numa unidade de rede mapeada, os caminhos vão como
+    \\servidor\pasta (ConvertTo-WinForgeUncPath): a execução elevada não enxerga a letra da unidade.
     #>
     param (
         [string]$Script = $PSCommandPath,
@@ -328,9 +372,9 @@ function Get-WinForgeSetupArguments {
         [switch]$Hidden
     )
 
-    $arguments = "-NoProfile -ExecutionPolicy Bypass$(if ($Hidden) { ' -WindowStyle Hidden' }) -File $(ConvertTo-WinForgeCommandLineArgument -Value $Script)"
+    $arguments = "-NoProfile -ExecutionPolicy Bypass$(if ($Hidden) { ' -WindowStyle Hidden' }) -File $(ConvertTo-WinForgeCommandLineArgument -Value (ConvertTo-WinForgeUncPath -Path $Script))"
     if ($Uninstall) { $arguments += " -Uninstall" }
-    if ($Root) { $arguments += " -Target $(ConvertTo-WinForgeCommandLineArgument -Value $Root)" }
+    if ($Root) { $arguments += " -Target $(ConvertTo-WinForgeCommandLineArgument -Value (ConvertTo-WinForgeUncPath -Path $Root))" }
     if ($FromTemp) { $arguments += " -FromTemp" }
     $arguments += " -Relaunched"
     if (-not $Hidden) { $arguments += " -NoWindow" }
@@ -351,8 +395,10 @@ function Start-WinForgeSetupConsoleCopy {
 # --- Atualização com um clique (sem perguntas) -----------------------------------------------------------
 if ($Update) {
     [void](Start-WinForgeLogging)
+    Enable-WinForgeSetupDetailLog
+    Write-Verbose "Atualizar $Target com a versão de $PSScriptRoot (esperar: $WaitProcessId; abrir de novo: $Reopen)"
 
-    $ids = @($WaitProcessId -split ',' | ForEach-Object { $number = 0; if ([int]::TryParse(([string]$_).Trim(), [ref]$number)) { $number } })
+    $ids = @(Get-WinForgeSetupWaitProcessId)
     $ok = $false
 
     # Uma janela pequena com o andamento, enquanto o WinForge está fechado. Sem perguntas e sem esperar por ela: se não
@@ -450,6 +496,10 @@ if (-not (Test-WinForgeAdministrator)) {
 
 [void](Start-WinForgeLogging)
 
+# Aberta escondida (para a janela), esta execução passa para o console se a janela não abrir.
+$hiddenRun = ($Relaunched -and -not $NoWindow)
+if ($hiddenRun) { Enable-WinForgeSetupDetailLog }
+
 try { $Host.UI.RawUI.WindowTitle = "WinForge" } catch { Write-Verbose "Título da janela: $($_.Exception.Message)" }
 
 
@@ -520,7 +570,9 @@ function Invoke-WinForgeSetupUninstall {
         if (-not (Wait-WinForgeSetupCopiesClosed -Root $Root -Title (Get-WinForgeText 'Desinstalar o WinForge') -Build $build)) { return 0 }
 
         Show-WinForgeSetupScreen -Session $script:Ui -Screen (Get-WinForgeSetupUninstallingScreen -Build $build)
+        Write-Verbose "Desinstalar $Root (versão $build; apagar os dados: $removeData)"
         $outcome = Uninstall-WinForge -Root $Root -RemoveData:$removeData
+        Write-Verbose "Desinstalação: $(@(@($outcome.Steps) + @($outcome.Problems | ForEach-Object { "não: $_" })) -join '; ')"
 
         Show-WinForgeSetupScreen -Session $script:Ui -Screen (Get-WinForgeSetupUninstallResultScreen -Outcome $outcome -Build $build)
         [void](Wait-WinForgeSetupAnswer -Session $script:Ui)
@@ -571,6 +623,15 @@ function Invoke-WinForgeSetupUninstall {
 }
 
 
+function Write-WinForgeSetupInstallLog {
+    # O que a instalação fez, no log da sessão (Write-Verbose: na janela, o console está escondido e só o log fica).
+    param ([Parameter(Mandatory)]$Outcome)
+
+    Write-Verbose "Instalação: $(if ($Outcome.Ok) { 'concluída' } else { "não concluída no passo $($Outcome.Failed) ($($Outcome.Reason))" })"
+    foreach ($table in @($Outcome.Notes, $Outcome.Warnings)) { foreach ($index in @($table.Keys | Sort-Object)) { Write-Verbose "Passo ${index}: $($table[$index])" } }
+}
+
+
 function Invoke-WinForgeSetupInstall {
     <#
     Instala ou atualiza o WinForge da pasta Source em Root: na janela (a pergunta já está nela) ou no console. Devolve o
@@ -578,35 +639,37 @@ function Invoke-WinForgeSetupInstall {
     #>
     param (
         [Parameter(Mandatory)][string]$Source,
-        [Parameter(Mandatory)][string]$Root
+        [Parameter(Mandatory)][string]$Root,
+        [string]$Build = "",
+        [string]$Current = "",
+        [string]$Mode = "Install",
+        [bool]$OfferDesktop = $false
     )
 
-    $build = Get-WinForgePackageBuild -Root $Source
-    $current = $(if (Test-WinForgePackageFolder -Root $Root) { Get-WinForgePackageBuild -Root $Root } else { "" })
-    $mode = Get-WinForgeSetupInstallMode -Build $build -Current $current
-    $offerDesktop = (-not $current) -and @(Get-WinForgeCommonShortcutPaths | Where-Object { $_.Id -eq "Desktop" -and -not (Test-Path -LiteralPath $_.Path -PathType Leaf) }).Count -gt 0
+    Write-Verbose "Instalar ($Mode) a versão $Build de $Source em $Root$(if ($Current) { " (agora: $Current)" })"
 
     if ($null -ne $script:Ui) {
         $reply = Wait-WinForgeSetupAnswer -Session $script:Ui
         if ($reply.Answer -ne "primary") { return 0 }
 
-        $desktop = $offerDesktop -and [bool]$reply.Options["Desktop"]
-        $title = [string](Get-WinForgeSetupConfirmScreen -Mode $mode -Build $build -Current $current -Root $Root).Title
+        $desktop = $OfferDesktop -and [bool]$reply.Options["Desktop"]
+        $title = [string](Get-WinForgeSetupConfirmScreen -Mode $Mode -Build $Build -Current $Current -Root $Root).Title
 
-        if (-not (Wait-WinForgeSetupCopiesClosed -Root $Root -Title $title -Build $build)) { return 0 }
+        if (-not (Wait-WinForgeSetupCopiesClosed -Root $Root -Title $title -Build $Build)) { return 0 }
 
-        Show-WinForgeSetupScreen -Session $script:Ui -Screen (Get-WinForgeSetupProgressScreen -Mode $mode -Build $build -Steps (Get-WinForgeSetupInstallSteps -Done 0))
+        Show-WinForgeSetupScreen -Session $script:Ui -Screen (Get-WinForgeSetupProgressScreen -Mode $Mode -Build $Build -Steps (Get-WinForgeSetupInstallSteps -Done 0))
 
         $ui = $script:Ui
         $onStep = {
             param ([int]$Index, [hashtable]$Warnings, [hashtable]$Notes)
-            Show-WinForgeSetupScreen -Session $ui -Screen (Get-WinForgeSetupProgressScreen -Mode $mode -Build $build -Steps (Get-WinForgeSetupInstallSteps -Done $Index -Problems $Warnings -Notes $Notes))
+            Show-WinForgeSetupScreen -Session $ui -Screen (Get-WinForgeSetupProgressScreen -Mode $Mode -Build $Build -Steps (Get-WinForgeSetupInstallSteps -Done $Index -Problems $Warnings -Notes $Notes))
         }.GetNewClosure()
 
-        $outcome = Install-WinForgePackage -Source $Source -Root $Root -Build $build -Current $current -DesktopShortcut:$desktop -OnStep $onStep
+        $outcome = Install-WinForgePackage -Source $Source -Root $Root -Build $Build -Current $Current -DesktopShortcut:$desktop -OnStep $onStep
+        Write-WinForgeSetupInstallLog -Outcome $outcome
         $steps = $(if ($outcome.Ok) { Get-WinForgeSetupInstallSteps -Done 4 -Problems $outcome.Warnings -Notes $outcome.Notes } else { Get-WinForgeSetupInstallSteps -Done $outcome.Failed -Failed $outcome.Failed })
 
-        Show-WinForgeSetupScreen -Session $script:Ui -Screen (Get-WinForgeSetupInstallResultScreen -Mode $mode -Outcome $outcome -Build $build -Current $current -Root $Root -Source $Source -Steps $steps)
+        Show-WinForgeSetupScreen -Session $script:Ui -Screen (Get-WinForgeSetupInstallResultScreen -Mode $Mode -Outcome $outcome -Build $Build -Current $Current -Root $Root -Source $Source -Steps $steps)
         $reply = Wait-WinForgeSetupAnswer -Session $script:Ui
 
         if (-not $outcome.Ok) { return 1 }
@@ -621,17 +684,17 @@ function Invoke-WinForgeSetupInstall {
 
     Show-WinForgeHeader (Get-WinForgeText 'Instalar o WinForge')
 
-    Write-WinForgeKeyValue -Label (Get-WinForgeText 'Versão') -Value "$build"
+    Write-WinForgeKeyValue -Label (Get-WinForgeText 'Versão') -Value "$Build"
     Write-WinForgeKeyValue -Label (Get-WinForgeText 'Pasta') -Value $Root
-    if ($current) { Write-WinForgeKeyValue -Label (Get-WinForgeText 'Instalada agora') -Value "$current" }
+    if ($Current) { Write-WinForgeKeyValue -Label (Get-WinForgeText 'Instalada agora') -Value "$Current" }
     Write-Host ""
 
-    if ($mode -eq "Downgrade") {
-        Write-WinForgeStatus -Type Warning -Message (Get-WinForgeText 'A pasta já tem uma versão mais nova ({0}).' "$current")
-        $go = Confirm-WinForgeAction -Message (Get-WinForgeText 'Instalar a versão {0} por cima mesmo assim?' "$build") -DefaultKey N
+    if ($Mode -eq "Downgrade") {
+        Write-WinForgeStatus -Type Warning -Message (Get-WinForgeText 'O WinForge instalado já está numa versão mais nova ({0}).' "$Current")
+        $go = Confirm-WinForgeAction -Message (Get-WinForgeText 'Instalar a versão {0} por cima mesmo assim?' "$Build") -DefaultKey N
     }
-    elseif ($current) {
-        $go = Confirm-WinForgeAction -Message (Get-WinForgeText 'Atualizar o WinForge para a versão {0}?' "$build") -DefaultKey S
+    elseif ($Current) {
+        $go = Confirm-WinForgeAction -Message (Get-WinForgeText 'Atualizar o WinForge para a versão {0}?' "$Build") -DefaultKey S
     }
     else {
         $go = Confirm-WinForgeAction -Message (Get-WinForgeText 'Instalar o WinForge?') -DefaultKey S
@@ -642,7 +705,7 @@ function Invoke-WinForgeSetupInstall {
         return 0
     }
 
-    $desktop = $offerDesktop -and (Confirm-WinForgeAction -Message (Get-WinForgeText 'Criar também um atalho na Área de Trabalho?') -DefaultKey S)
+    $desktop = $OfferDesktop -and (Confirm-WinForgeAction -Message (Get-WinForgeText 'Criar também um atalho na Área de Trabalho?') -DefaultKey S)
 
     if (-not (Wait-WinForgeSetupCopiesClosed -Root $Root)) {
         Write-WinForgeStatus -Type Info -Message (Get-WinForgeText 'Nada foi instalado.')
@@ -650,7 +713,7 @@ function Invoke-WinForgeSetupInstall {
     }
 
     Write-WinForgeStatus -Type Running -Message (Get-WinForgeText 'Copiando os arquivos...')
-    $outcome = Install-WinForgePackage -Source $Source -Root $Root -Build $build -Current $current -DesktopShortcut:$desktop
+    $outcome = Install-WinForgePackage -Source $Source -Root $Root -Build $Build -Current $Current -DesktopShortcut:$desktop
 
     if (-not $outcome.Ok) {
         Write-WinForgeStatus -Type Error -Message ([string]$outcome.ErrorText)
@@ -661,7 +724,7 @@ function Invoke-WinForgeSetupInstall {
     foreach ($index in @($outcome.Warnings.Keys | Sort-Object)) { foreach ($line in ([string]$outcome.Warnings[$index] -split "`n")) { Write-WinForgeStatus -Type Warning -Message $line } }
 
     Write-Host ""
-    Write-WinForgeStatus -Type Success -Message $(if ($current) { (Get-WinForgeText 'WinForge atualizado para a versão {0}.' "$build") } else { (Get-WinForgeText 'WinForge instalado em {0}.' "$Root") })
+    Write-WinForgeStatus -Type Success -Message $(if ($Current) { (Get-WinForgeText 'WinForge atualizado para a versão {0}.' "$Build") } else { (Get-WinForgeText 'WinForge instalado em {0}.' "$Root") })
     Write-WinForgeStatus -Type Info -Message (Get-WinForgeText 'Ele está no Menu Iniciar e em Configurações > Aplicativos, de onde também se desinstala.')
 
     if (-not (Test-WinForgePathInside -Path $Source -Folder $Root)) {
@@ -682,9 +745,6 @@ function Invoke-WinForgeSetupInstall {
 # --- Execução ------------------------------------------------------------------------------------------
 $exitCode = 0
 $source = Get-WinForgeFullPath -Path $PSScriptRoot
-
-# Aberta escondida (para a janela), esta execução passa para o console se a janela não abrir.
-$hiddenRun = ($Relaunched -and -not $NoWindow)
 
 try {
     $registration = Get-WinForgeInstallRegistration
@@ -759,7 +819,7 @@ try {
                 exit 0
             }
 
-            $exitCode = Invoke-WinForgeSetupInstall -Source $source -Root $root
+            $exitCode = Invoke-WinForgeSetupInstall -Source $source -Root $root -Build $build -Current $current -Mode $mode -OfferDesktop $offerDesktop
         }
     }
 }

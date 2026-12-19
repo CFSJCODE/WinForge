@@ -552,7 +552,8 @@ function Remove-WinForgeDnsBackup {
 
 
 function Set-WinForgeAdapterDns {
-    # Define os servidores do adaptador; sem endereços, volta ao automático.
+    # Define os servidores do adaptador; sem endereços, volta ao automático. Com prazo (Invoke-WinForgeCimCommand): o
+    # Set-DnsClientServerAddress passa pelo WMI, e um WMI com defeito o deixaria parado sem fim.
     param (
         [Parameter(Mandatory)]
         $Adapter,
@@ -561,10 +562,22 @@ function Set-WinForgeAdapterDns {
     )
 
     if (@($Servers).Count -eq 0) {
-        Set-DnsClientServerAddress -InterfaceIndex $Adapter.Index -ResetServerAddresses -ErrorAction Stop
+        [void](Invoke-WinForgeCimCommand -Name Set-DnsClientServerAddress -Parameters @{ InterfaceIndex = $Adapter.Index; ResetServerAddresses = $true })
     }
     else {
-        Set-DnsClientServerAddress -InterfaceIndex $Adapter.Index -ServerAddresses @($Servers) -ErrorAction Stop
+        [void](Invoke-WinForgeCimCommand -Name Set-DnsClientServerAddress -Parameters @{ InterfaceIndex = $Adapter.Index; ServerAddresses = @($Servers) })
+    }
+}
+
+
+function Clear-WinForgeDnsCache {
+    # Limpa o cache de DNS do Windows, com prazo (Invoke-WinForgeCimCommand): o Clear-DnsClientCache passa pelo WMI. Um
+    # erro não para quem chama: sem o cache limpo, os nomes só demoram mais a usar o DNS novo.
+    try {
+        [void](Invoke-WinForgeCimCommand -Name Clear-DnsClientCache)
+    }
+    catch {
+        Write-Verbose "Cache de DNS não limpo: $($_.Exception.Message)"
     }
 }
 
@@ -576,7 +589,7 @@ function Test-WinForgeDnsWorking {
     )
 
     for ($attempt = 0; $attempt -lt 2; $attempt++) {
-        Clear-DnsClientCache -ErrorAction SilentlyContinue
+        Clear-WinForgeDnsCache
 
         foreach ($name in $Names) {
             if (Test-WinForgeDnsResolution -Name $name) {
@@ -1016,7 +1029,7 @@ function Undo-WinForgeDnsChange {
 
         if ($undo.Restored -gt 0) {
             Write-WinForgeStatus -Type Success -Message "$restoredText."
-            Clear-DnsClientCache -ErrorAction SilentlyContinue
+            Clear-WinForgeDnsCache
         }
 
         if ($undo.Failed.Count -eq 0 -and $undo.Missing.Count -eq 0) {

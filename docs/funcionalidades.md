@@ -1,6 +1,6 @@
 # WinForge — mapa de funcionalidades
 
-O mapa do que o WinForge faz na versão 5.0.1, conferido contra a tabela de navegação do código: cada função, o que ela faz, onde aparece e com quem conversa. No fim, o que fica de fora de propósito, e por quê.
+O mapa do que o WinForge faz na versão 5.0.2, conferido contra a tabela de navegação do código: cada função, o que ela faz, onde aparece e com quem conversa. No fim, o que fica de fora de propósito, e por quê.
 
 ## Visão geral
 
@@ -8,7 +8,7 @@ O mapa do que o WinForge faz na versão 5.0.1, conferido contra a tabela de nave
 - **53 ajustes do Windows** em 10 grupos, nas páginas Ajustes do Windows e Personalização. Cada ajuste guarda o valor original, para desfazer.
 - **Duas formas de usar, com as mesmas páginas:** a janela e o menu de texto.
 - **Linha de comando:** `-Action Menu`, `Report`, `Shortcut`, `ScheduledMaintenance` e `Check` (com `-Json`), mais `-Language pt|en|es`.
-- **Três idiomas:** português, inglês e espanhol, seguindo o Windows (5.922 textos traduzidos).
+- **Três idiomas:** português, inglês e espanhol, seguindo o Windows (5.925 textos traduzidos).
 - **A janela:** a barra lateral em quatro grupos (Cuidar, Consertar, Proteger e Configurar), as páginas em listas com o caminho recomendado em destaque, a fonte e os tamanhos do Windows 11, títulos em negrito e o laranja da bigorna do ícone nos botões e destaques. Ela segue o contraste alto e o tamanho do texto do Windows. Cada linha mostra uma frase curta; a inteira fica na dica, no leitor de tela e na busca.
 - **Programa do Windows:** instala pelo WinForge-Setup.cmd, numa janela que mostra cada passo, atualiza com um clique e desinstala por Configurações > Aplicativos, também numa janela. Também abre direto da pasta extraída, sem instalar.
 
@@ -172,7 +172,7 @@ _Instale, remova e organize o que roda no PC. Na janela, quando falta o Instalad
 
 ### Rede
 
-_Do mais simples ao que mexe mais: ver, testar, medir e consertar a conexão. Na janela, o alto da página diz a conexão, como o Windows a vê (com internet, sem internet, acesso limitado ou nenhuma rede), e leva ao Testar conectividade quando há problema; logo abaixo, o Testar conectividade, em destaque._
+_Veja, teste, meça e conserte a conexão, do mais simples ao que mexe mais. Na janela, o alto da página diz a conexão, como o Windows a vê (com internet, sem internet, acesso limitado ou nenhuma rede), e leva ao Testar conectividade quando há problema; logo abaixo, o Testar conectividade, em destaque._
 
 | Item | O que faz | Grupo | Administrador |
 |---|---|---|---|
@@ -203,7 +203,7 @@ _Mudanças reversíveis, com backup do valor original. Na janela, o alto da pág
 
 ### Personalização
 
-_O visual do Windows: barra de tarefas, área de trabalho, cores e tela de bloqueio. Na janela, o resumo do alto diz quantos ajustes da página o WinForge mudou, cada chave muda o ajuste na própria linha, e a cor de destaque e a tela de bloqueio ficam como linhas nos grupos Cores e transparência e Tela de bloqueio. Quando uma chave reinicia o Explorador e o Windows não o abre de novo, a tela diz como trazê-lo de volta._
+_Barra de tarefas, área de trabalho, cores, tela de bloqueio: o visual do Windows. Na janela, o resumo do alto diz quantos ajustes da página o WinForge mudou, cada chave muda o ajuste na própria linha, e a cor de destaque e a tela de bloqueio ficam como linhas nos grupos Cores e transparência e Tela de bloqueio. Quando uma chave reinicia o Explorador e o Windows não o abre de novo, a tela diz como trazê-lo de volta._
 
 | Item | O que faz | Grupo | Administrador |
 |---|---|---|---|
@@ -266,6 +266,8 @@ Onde cada sinal aparece além da própria tela (✓ = aparece).
 - o Instalador de Aplicativo registrado de novo, a fila de impressão esvaziada ou o Spooler reiniciado (ou ligado) e o relógio acertado;
 - o reparo de rede, a manutenção agendada, o CHKDSK que corrigiu ou agendou o reparo (pelo Reparo ou no fim do Otimizar) e o que voltou de um backup (também quando a restauração para no meio);
 - o próprio desfazer ("Desfeito").
+
+A lista fica na ordem em que as mudanças foram feitas, a mais recente primeiro, mesmo com o relógio do PC errado, e guarda as 200 últimas. Quando uma mudança não consegue entrar (o arquivo do histórico em uso por outro programa), a tela avisa que ela foi feita, mas ficou fora do Histórico.
 
 ## O que fica de fora, de propósito
 

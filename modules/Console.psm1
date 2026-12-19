@@ -25,6 +25,8 @@ $script:WinForgeNestedResult = $null
 # ---------------------------------------------------------------------------
 
 function Get-WinForgeConsoleWidth {
+    # A largura do que o WinForge desenha (cabeçalho, traços): a do console, entre 40 e 96 colunas. Abaixo de 40, o
+    # Windows quebra as linhas de qualquer jeito (Get-WinForgeWrapWidth também desiste ali).
     try {
         if (Test-WinForgeGuiMode) {
             # Na interface gráfica a largura vem do painel de saída (o host personalizado).
@@ -38,7 +40,7 @@ function Get-WinForgeConsoleWidth {
         $width = 72
     }
 
-    return [Math]::Min(96, [Math]::Max(60, $width))
+    return [Math]::Min(96, [Math]::Max(40, $width))
 }
 
 
@@ -233,9 +235,14 @@ function Show-WinForgeHeader {
         Write-Host ("  " + $glyphs.V) -ForegroundColor DarkCyan -NoNewline
         Write-Host (("  " + $titleText).PadRight($inner)) -ForegroundColor Cyan -NoNewline
         Write-Host $glyphs.V -ForegroundColor DarkCyan
-        Write-Host ("  " + $glyphs.V) -ForegroundColor DarkCyan -NoNewline
-        Write-Host (("  " + $subtitleText).PadRight($inner)) -ForegroundColor DarkGray -NoNewline
-        Write-Host $glyphs.V -ForegroundColor DarkCyan
+
+        # Num console estreito, a frase de baixo que não cabe na caixa fica de fora (a caixa não se parte no meio).
+        if (("  " + $subtitleText).Length -le $inner) {
+            Write-Host ("  " + $glyphs.V) -ForegroundColor DarkCyan -NoNewline
+            Write-Host (("  " + $subtitleText).PadRight($inner)) -ForegroundColor DarkGray -NoNewline
+            Write-Host $glyphs.V -ForegroundColor DarkCyan
+        }
+
         Write-Host ("  " + $glyphs.BL + ($glyphs.H * $inner) + $glyphs.BR) -ForegroundColor DarkCyan
 
         Write-WinForgeStatusBar
@@ -285,12 +292,31 @@ function Write-WinForgeStatusBar {
         $items += [PSCustomObject]@{ Text = (Get-WinForgeText 'Reinício pendente'); Color = "Yellow" }
     }
 
+    # Num console estreito, o item que não cabe na linha vai inteiro para a de baixo, com o mesmo recuo (o Windows o
+    # partiria no meio e o continuaria na coluna 0).
+    $width = Get-WinForgeWrapWidth
+    $column = 2
+
     Write-Host "  " -NoNewline
 
     for ($i = 0; $i -lt $items.Count; $i++) {
-        if ($i -gt 0) { Write-Host "   " -NoNewline }
+        $length = 2 + ([string]$items[$i].Text).Length
+
+        if ($i -gt 0) {
+            if ($width -gt 0 -and ($column + 3 + $length) -gt $width) {
+                Write-Host ""
+                Write-Host "  " -NoNewline
+                $column = 2
+            }
+            else {
+                Write-Host "   " -NoNewline
+                $column += 3
+            }
+        }
+
         Write-Host "$($glyphs.Dot) " -ForegroundColor DarkGray -NoNewline
         Write-Host $items[$i].Text -ForegroundColor $items[$i].Color -NoNewline
+        $column += $length
     }
 
     Write-Host ""
@@ -307,7 +333,8 @@ function Write-WinForgeStatusBar {
 
 function Write-WinForgeMenuItem {
     # -Recommended: escreve "(recomendado)" depois do nome, como a marca "Recomendado" do cartão na janela (a cor sozinha
-    # não diz nada a quem não a distingue). Uma descrição que não cabe na linha vai para baixo do nome, com o mesmo recuo.
+    # não diz nada a quem não a distingue). Uma descrição que não cabe na linha vai para baixo do nome, com o mesmo recuo;
+    # num console estreito, o nome que não cabe também continua embaixo, com o recuo do nome.
     param (
         [string]$Key,
         [string]$Label,
@@ -332,33 +359,75 @@ function Write-WinForgeMenuItem {
     $keyText = $Key.PadLeft(2)
     $tag = $(if ($Recommended -and $Label -notmatch '(?i)recomendad') { (Get-WinForgeText ' (recomendado)') } else { "" })
 
-    Write-Host "  [" -ForegroundColor DarkGray -NoNewline
-    Write-Host $keyText -ForegroundColor $keyColor -NoNewline
-    Write-Host "] " -ForegroundColor DarkGray -NoNewline
-    Write-Host $Label -ForegroundColor $labelColor -NoNewline
+    $indent = 4 + $keyText.Length + 1
+    $width = Get-WinForgeWrapWidth
 
-    if ($tag) {
-        Write-Host $tag -ForegroundColor Green -NoNewline
-    }
+    # As partes da linha (texto, cor e se a linha acaba nela), escritas de uma vez no fim.
+    $parts = New-Object System.Collections.Generic.List[object]
+    $parts.Add(@{ Text = "  ["; Color = "DarkGray"; End = $false })
+    $parts.Add(@{ Text = $keyText; Color = $keyColor; End = $false })
+    $parts.Add(@{ Text = "] "; Color = "DarkGray"; End = $false })
 
-    if (-not [string]::IsNullOrWhiteSpace($Description)) {
-        $indent = 4 + $keyText.Length + 1
-        $width = Get-WinForgeWrapWidth
+    if ($width -gt 0 -and ($indent + $Label.Length + $tag.Length) -gt $width) {
+        # O nome (e a marca) não cabe na linha: continua embaixo, entre as palavras, com o recuo do nome; a descrição vai
+        # para baixo dele.
+        $room = [Math]::Max(20, $width - $indent)
+        $lines = @(Split-WinForgeWrappedText -Text $Label -Width $room)
 
-        if ($width -gt 0 -and ($indent + $Label.Length + $tag.Length + 2 + $Description.Length) -gt $width) {
-            Write-Host ""
-
-            foreach ($line in @(Split-WinForgeWrappedText -Text $Description -Width ([Math]::Max(20, $width - $indent)))) {
-                Write-Host ((" " * $indent) + $line) -ForegroundColor DarkGray
-            }
-
-            return
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($i -gt 0) { $parts.Add(@{ Text = (" " * $indent); Color = $labelColor; End = $false }) }
+            $parts.Add(@{ Text = [string]$lines[$i]; Color = $labelColor; End = ($i -lt $lines.Count - 1) })
         }
 
-        Write-Host "  $Description" -ForegroundColor DarkGray -NoNewline
+        if ($tag) {
+            if (([string]$lines[$lines.Count - 1]).Length + $tag.Length -gt $room) {
+                $parts.Add(@{ Text = ""; Color = $null; End = $true })
+                $parts.Add(@{ Text = ((" " * $indent) + $tag.TrimStart()); Color = "Green"; End = $false })
+            }
+            else {
+                $parts.Add(@{ Text = $tag; Color = "Green"; End = $false })
+            }
+        }
+
+        $parts.Add(@{ Text = ""; Color = $null; End = $true })
+
+        if (-not [string]::IsNullOrWhiteSpace($Description)) {
+            foreach ($line in @(Split-WinForgeWrappedText -Text $Description -Width $room)) {
+                $parts.Add(@{ Text = ((" " * $indent) + $line); Color = "DarkGray"; End = $true })
+            }
+        }
+    }
+    else {
+        $parts.Add(@{ Text = $Label; Color = $labelColor; End = $false })
+
+        if ($tag) {
+            $parts.Add(@{ Text = $tag; Color = "Green"; End = $false })
+        }
+
+        $below = $false
+
+        if (-not [string]::IsNullOrWhiteSpace($Description)) {
+            if ($width -gt 0 -and ($indent + $Label.Length + $tag.Length + 2 + $Description.Length) -gt $width) {
+                $below = $true
+                $parts.Add(@{ Text = ""; Color = $null; End = $true })
+
+                foreach ($line in @(Split-WinForgeWrappedText -Text $Description -Width ([Math]::Max(20, $width - $indent)))) {
+                    $parts.Add(@{ Text = ((" " * $indent) + $line); Color = "DarkGray"; End = $true })
+                }
+            }
+            else {
+                $parts.Add(@{ Text = "  $Description"; Color = "DarkGray"; End = $false })
+            }
+        }
+
+        if (-not $below) { $parts.Add(@{ Text = ""; Color = $null; End = $true }) }
     }
 
-    Write-Host ""
+    foreach ($part in $parts) {
+        $line = @{ Object = $part.Text; NoNewline = (-not $part.End) }
+        if ($part.Color) { $line.ForegroundColor = $part.Color }
+        Write-Host @line
+    }
 }
 
 
@@ -1288,10 +1357,20 @@ function Confirm-WinForgeAction {
 
     $limit = Get-WinForgeAnswerLimit
     $ended = 0
+    $prompt = "$Message ($hint)"
+
+    # O recuo, a pergunta, o ": " do Read-Host e a resposta: o que passa da linha continuaria na coluna 0. A pergunta vai
+    # antes, com o recuo de sempre, e o pedido fica só com as teclas.
+    $width = Get-WinForgeWrapWidth
+
+    if ($width -gt 0 -and ($prompt.Length + 5) -gt $width) {
+        Write-WinForgeWrappedLine -Text $Message -Color Gray
+        $prompt = "($hint)"
+    }
 
     for ($attempt = 0; $attempt -lt $limit -and $ended -lt $script:WinForgeMaxInvalidAnswers; $attempt++) {
         Write-Host "  " -NoNewline
-        $raw = Read-Host "$Message ($hint)"
+        $raw = Read-Host $prompt
 
         # Nulo: a entrada acabou (redirecionada, Ctrl+Z). Conta sempre para o limite curto.
         if ($null -eq $raw) { $ended++ }

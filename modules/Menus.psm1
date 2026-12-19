@@ -181,10 +181,31 @@ function Show-WinForgeTweaksMenu {
             Write-Host ([string]$position).PadLeft(2) -ForegroundColor Cyan -NoNewline
             Write-Host "] " -ForegroundColor DarkGray -NoNewline
             Write-Host "$badge " -ForegroundColor $badgeColor -NoNewline
-            Write-Host $tweak.Name -ForegroundColor Gray -NoNewline
+
+            # Num console estreito, o nome longo e o aviso de notebook continuam embaixo do nome, e não na coluna 0.
+            $indent = 7 + $badge.Length + 1
+            $width = Get-WinForgeWrapWidth
+            $name = [string]$tweak.Name
+            $lines = @($name)
+            if ($width -gt 0 -and ($indent + $name.Length) -gt $width) { $lines = @(Split-WinForgeWrappedText -Text $name -Width ([Math]::Max(20, $width - $indent))) }
+
+            Write-Host $lines[0] -ForegroundColor Gray -NoNewline
+
+            for ($i = 1; $i -lt $lines.Count; $i++) {
+                Write-Host ""
+                Write-Host ((" " * $indent) + $lines[$i]) -ForegroundColor Gray -NoNewline
+            }
 
             if (-not [string]::IsNullOrWhiteSpace($tweak.LaptopNote)) {
-                Write-Host (Get-WinForgeText '  (aviso para notebook ao escolher)') -ForegroundColor Yellow -NoNewline
+                $note = (Get-WinForgeText '  (aviso para notebook ao escolher)')
+
+                if ($width -gt 0 -and ($indent + ([string]$lines[-1]).Length + $note.Length) -gt $width) {
+                    Write-Host ""
+                    Write-Host ((" " * $indent) + $note.TrimStart()) -ForegroundColor Yellow -NoNewline
+                }
+                else {
+                    Write-Host $note -ForegroundColor Yellow -NoNewline
+                }
             }
 
             Write-Host ""

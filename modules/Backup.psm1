@@ -143,14 +143,15 @@ function Get-WinForgeInstalledProgramList {
         $roots += "Registry::HKEY_USERS\$sid\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
     }
 
-    $programs = @()
+    # Uma lista, e não um array com +=: são centenas de programas.
+    $programs = New-Object System.Collections.Generic.List[object]
 
     foreach ($root in $roots) {
         foreach ($key in @(Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue)) {
             $program = ConvertTo-WinForgeInstalledProgram -Properties (Get-ItemProperty -LiteralPath $key.PSPath -ErrorAction SilentlyContinue)
 
             if ($null -ne $program) {
-                $programs += $program
+                $programs.Add($program)
             }
         }
     }

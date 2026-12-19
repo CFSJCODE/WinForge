@@ -144,7 +144,7 @@ function Get-WinForgeAppId {
 
     O caminho é o mesmo de qualquer jeito que a pasta seja aberta: completo, sem a barra do fim, em maiúsculas (o Windows
     não diferencia) e, numa unidade de rede mapeada (Z:), como \\servidor\pasta, que é como a execução elevada a abre (a
-    unidade mapeada não existe para ela; veja Get-GuiLaunchScriptPath). Faz parte do contrato com as versões futuras: outro
+    unidade mapeada não existe para ela; ConvertTo-WinForgeUncPath). Faz parte do contrato com as versões futuras: outro
     cálculo daria outro identificador à mesma pasta, e os atalhos dela deixariam de se juntar à janela.
     #>
     param (
@@ -157,19 +157,7 @@ function Get-WinForgeAppId {
 
     try { $path = [System.IO.Path]::GetFullPath($path) } catch { $path = [string]$Root }
 
-    if ($path -match '^([A-Za-z]):\\') {
-        $drive = $Matches[1]
-
-        try {
-            $display = [string](Get-PSDrive -Name $drive -PSProvider FileSystem -ErrorAction Stop).DisplayRoot
-            if ($display -match '^\\\\[^\\]') { $path = $display.TrimEnd('\') + $path.Substring(2) }
-        }
-        catch {
-            Write-Verbose "Unidade ${drive}: sem a unidade, vale o caminho como veio ($($_.Exception.Message))"
-        }
-    }
-
-    $path = $path.TrimEnd('\').ToUpperInvariant()
+    $path = (ConvertTo-WinForgeUncPath -Path $path).TrimEnd('\').ToUpperInvariant()
     $sha = [System.Security.Cryptography.SHA256]::Create()
 
     try {

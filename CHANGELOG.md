@@ -2,6 +2,18 @@
 
 O que mudou em cada versão publicada do WinForge. O detalhe de cada build está no [histórico de builds](https://github.com/guilhermehenn/winforge/blob/main/docs/historico-de-builds.md).
 
+## 5.0.2 — 18/12/2026
+
+A 5.0.2 deixa o WinForge mais firme onde ele já estava: instalar e atualizar, a janela, o menu de texto e o Histórico de mudanças.
+
+- **A atualização que falha no meio volta inteira:** com o disco cheio no meio da troca, os arquivos voltam todos ao que eram, também o que ficou pela metade; antes, um arquivo cortado podia impedir a versão de antes de abrir.
+- **Instalar e abrir em mais lugares:** o instalador e o menu de texto funcionam numa unidade de rede mapeada; aberto por um programa de 32 bits, o WinForge roda em 64 bits; a desinstalação não deixa a marca do monitor no Gerenciador de Tarefas; a cópia da versão de antes sai depois de instalar; a atualização pela janela leva uns 2 segundos a menos; e o log do instalador diz o que foi feito.
+- **A janela reabre inteira na tela:** num notebook de tela baixa, depois de usar um monitor maior ou com o arranjo dos monitores trocado, ela volta inteira para o monitor que tem a maior parte dela, acima da barra de tarefas.
+- **O Histórico de mudanças na ordem certa:** as mudanças ficam na ordem em que foram feitas, também com o relógio do PC errado, e a mudança que não consegue entrar nele é avisada.
+- **O menu de texto em consoles estreitos:** cabe de 40 colunas em diante e fica alinhado no console de 80 colunas.
+- **Mais firme:** Remover atalhos quebrados não entra em atalhos de pasta do Menu Iniciar; Trocar o servidor DNS e os desfazer desistem em 60 segundos quando o Windows não responde; um `settings.json` estragado volta da cópia anterior; e o Pacote de suporte leva o log de hoje, mesmo depois de um tempo com o relógio adiantado.
+- **O desenho:** a mesma ação com o mesmo ícone em todas as telas; o Esvaziar vermelho na pergunta da Lixeira do Otimizar; as mensagens, o instalador e o relatório sem erro técnico cru; os resumos da Rede e da Personalização mais curtos; na barra lateral com o texto grande, o nome que não cabe termina em reticências, com o nome inteiro na dica; o relatório nas cores do WinForge; e o ícone da bandeja nítido.
+
 ## 5.0.1 — 10/12/2026
 
 Corrige a janela do instalador, que não abria no Windows na 5.0.

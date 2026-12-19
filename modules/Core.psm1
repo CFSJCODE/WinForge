@@ -4,7 +4,7 @@
 # Núcleo: ambiente, sessão, registro, log, formatação e execução de programas nativos.
 # Nada aqui desenha cabeçalhos ou faz perguntas; isso fica em Console.psm1.
 
-$script:WinForgeBuild = "5.0.1"
+$script:WinForgeBuild = "5.0.2"
 
 # A trava dos arquivos de estado (Invoke-WinForgeStateLock): uma por sessão do Windows.
 $script:WinForgeStateLockName = "Local\WinForge.State"
@@ -410,9 +410,12 @@ function Read-WinForgeStateFile {
                    ".corrompido-<data>";
       Unreadable - existe, mas não deu para ler (preso por outro programa, sem permissão): quem grava deve desistir.
     Um arquivo estragado sem cópia anterior também é guardado ao lado e conta como Missing.
+    -Shape Object: o arquivo precisa ser um objeto JSON (como as preferências); um JSON válido de outro tipo (uma lista, um
+    texto, um número) conta como estragado, e a cópia anterior também é conferida.
     #>
     param (
-        [Parameter(Mandatory)][string]$Path
+        [Parameter(Mandatory)][string]$Path,
+        [ValidateSet("Any", "Object")][string]$Shape = "Any"
     )
 
     $backup = "$Path.bak"
@@ -440,7 +443,7 @@ function Read-WinForgeStateFile {
 
     $document = ConvertFrom-WinForgeStateText -Text $text
 
-    if ($null -ne $document) { return [PSCustomObject]@{ Status = "Ok"; Document = $document } }
+    if ($null -ne $document -and (Test-WinForgeStateShape -Document $document -Shape $Shape)) { return [PSCustomObject]@{ Status = "Ok"; Document = $document } }
 
     # Estragado (truncado, vazio, outro formato): guarda a cópia para quem quiser recuperar à mão e tenta a anterior.
     try {
@@ -455,7 +458,7 @@ function Read-WinForgeStateFile {
 
     $fromBackup = ConvertFrom-WinForgeStateText -Path $backup
 
-    if ($null -ne $fromBackup) {
+    if ($null -ne $fromBackup -and (Test-WinForgeStateShape -Document $fromBackup -Shape $Shape)) {
         # A cópia anterior volta para o lugar do arquivo: quem lê primeiro quase nunca é quem grava (a janela, o Início, a
         # página), e sem isso a leitura seguinte veria o arquivo como inexistente, e a gravação seguinte trocaria a cópia
         # boa por uma quase vazia (o histórico de mudanças perderia o desfazer de vez).
@@ -490,6 +493,21 @@ function Remove-WinForgeOldCorruptCopies {
     catch {
         Write-Verbose "Cópias estragadas de $($Path): $($_.Exception.Message)"
     }
+}
+
+
+function Test-WinForgeStateShape {
+    # Se o documento lido de um arquivo de estado tem a forma que o arquivo deve ter: Any (qualquer JSON com conteúdo) ou
+    # Object (um objeto JSON). O ConvertFrom-Json devolve um PSCustomObject só para um objeto; uma lista, um texto e um
+    # número vêm como Object[], String e os tipos de número.
+    param (
+        [AllowNull()]$Document,
+        [ValidateSet("Any", "Object")][string]$Shape = "Any"
+    )
+
+    if ($Shape -eq "Object") { return ($null -ne $Document -and $Document.GetType().FullName -eq "System.Management.Automation.PSCustomObject") }
+
+    return $true
 }
 
 
@@ -577,14 +595,16 @@ function Get-WinForgeSettingsPath {
 
 function Get-WinForgeSettings {
     # Todas as preferências como hashtable. Arquivo ausente ou ilegível = nenhuma preferência (um arquivo estragado volta
-    # da cópia anterior, ver Read-WinForgeStateFile). -Status devolve também o estado da leitura, para quem vai gravar.
+    # da cópia anterior, ver Read-WinForgeStateFile). Um JSON que não é um objeto (uma lista, um texto) também conta como
+    # estragado: as propriedades da lista não viram preferências. -Status devolve também o estado da leitura, para quem
+    # vai gravar.
     param ([switch]$Status)
 
     $settings = @{}
     $read = [PSCustomObject]@{ Status = "Unreadable"; Document = $null }
 
     try {
-        $read = Read-WinForgeStateFile -Path (Get-WinForgeSettingsPath)
+        $read = Read-WinForgeStateFile -Path (Get-WinForgeSettingsPath) -Shape Object
 
         if ($null -ne $read.Document) {
             foreach ($property in $read.Document.PSObject.Properties) {
@@ -1175,8 +1195,51 @@ function ConvertTo-WinForgeCommandLineArgument {
 }
 
 
+function ConvertTo-WinForgeUncPath {
+    <#
+    Um caminho numa unidade de rede mapeada (Z:\pasta) como \\servidor\pasta: a unidade mapeada só existe na sessão sem
+    elevação, e a execução aberta como Administrador (o aviso do Windows) não a enxerga. Qualquer outro caminho, ou uma
+    unidade que não se lê, volta como veio. A janela faz a mesma conta antes de carregar os módulos
+    (Get-GuiLaunchScriptPath, no WinForge.Gui.ps1).
+    #>
+    param ([AllowEmptyString()][string]$Path)
+
+    if ($Path -match '^([A-Za-z]):\\') {
+        $drive = $Matches[1]
+
+        try {
+            $display = [string](Get-PSDrive -Name $drive -PSProvider FileSystem -ErrorAction Stop).DisplayRoot
+            if ($display -match '^\\\\[^\\]') { return ($display.TrimEnd('\') + $Path.Substring(2)) }
+        }
+        catch {
+            Write-Verbose "Unidade ${drive}: sem a unidade, vale o caminho como veio ($($_.Exception.Message))"
+        }
+    }
+
+    return $Path
+}
+
+
+function Get-WinForgeNativePowerShellPath {
+    <#
+    O Windows PowerShell de 64 bits, quando este processo roda em 32 bits num Windows de 64 bits: aberto por um programa de
+    32 bits (um desinstalador de outro fabricante, um atalho aberto por ele), o Windows dá o PowerShell de 32 bits, que lê
+    a parte de 32 bits do registro e das pastas do sistema. O caminho é pela Sysnative, que só existe para os processos de
+    32 bits e leva à System32 de verdade. Fora desse caso, ou sem o arquivo, "". A janela faz a mesma conta antes de
+    carregar os módulos (Get-GuiNativePowerShell, no WinForge.Gui.ps1).
+    #>
+    if (-not [Environment]::Is64BitOperatingSystem -or [Environment]::Is64BitProcess) { return "" }
+
+    $native = [System.IO.Path]::Combine((Get-WinForgeWindowsFolder), "Sysnative", "WindowsPowerShell", "v1.0", "powershell.exe")
+    if (Test-Path -LiteralPath $native -PathType Leaf) { return $native }
+
+    return ""
+}
+
+
 function Restart-WinForgeAsAdministrator {
-    # Relança o script do console como Administrador (UAC) e encerra esta instância.
+    # Relança o script do console como Administrador (UAC) e encerra esta instância. Numa unidade de rede mapeada, pelo
+    # caminho \\servidor\pasta (ConvertTo-WinForgeUncPath): a execução elevada não enxerga a letra da unidade.
     param (
         [Parameter(Mandatory)]
         [string]$ScriptPath,
@@ -1217,7 +1280,7 @@ function Restart-WinForgeAsAdministrator {
         $hostExecutable = "powershell.exe"
     }
 
-    $argumentText = "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`""
+    $argumentText = "-NoProfile -ExecutionPolicy Bypass -File $(ConvertTo-WinForgeCommandLineArgument -Value (ConvertTo-WinForgeUncPath -Path $ScriptPath))"
 
     if (@($ExtraArguments).Count -gt 0) {
         $argumentText += " " + (@($ExtraArguments) -join " ")
@@ -1825,6 +1888,27 @@ function Initialize-WinForgeEnvironment {
 }
 
 
+function Get-WinForgeNewestFirst {
+    <#
+    Os arquivos que este PC grava (logs, relatórios), do mais novo para o mais velho, pela data de gravação. Um arquivo com
+    data no futuro foi gravado com o relógio do PC adiantado, depois acertado: ele não é o mais novo, e vai para o fim,
+    depois dos outros. Assim a limpeza dos logs guarda os de hoje e o pacote de suporte leva o log da sessão de agora.
+    #>
+    param (
+        [AllowEmptyCollection()][object[]]$Files = @(),
+        [datetime]$Now = (Get-Date)
+    )
+
+    # Uma folga para o relógio acertado pela internet durante a sessão.
+    $limit = $Now.AddMinutes(10)
+    $valid = @($Files | Where-Object { $null -ne $_ })
+    $current = @($valid | Where-Object { $_.LastWriteTime -le $limit } | Sort-Object -Property LastWriteTime -Descending)
+    $future = @($valid | Where-Object { $_.LastWriteTime -gt $limit } | Sort-Object -Property LastWriteTime -Descending)
+
+    return @($current + $future)
+}
+
+
 function Get-WinForgeGuiHostUI {
     # A interface do host da janela (WinForge.GuiHostUI), que grava o log das ações; $null fora da janela.
     if (-not (Test-WinForgeGuiMode)) { return $null }
@@ -1853,9 +1937,8 @@ function Start-WinForgeLogging {
             [void](New-Item -Path $logDirectory -ItemType Directory -Force)
         }
 
-        # Mantém apenas os 20 logs mais recentes.
-        Get-ChildItem -LiteralPath $logDirectory -Filter "winforge-*.log" -ErrorAction SilentlyContinue |
-            Sort-Object LastWriteTime -Descending |
+        # Mantém apenas os 20 logs mais recentes (os de data no futuro, de um relógio adiantado, contam como os mais velhos).
+        Get-WinForgeNewestFirst -Files @(Get-ChildItem -LiteralPath $logDirectory -Filter "winforge-*.log" -ErrorAction SilentlyContinue) |
             Select-Object -Skip 20 |
             Remove-Item -Force -ErrorAction SilentlyContinue
 
@@ -2024,8 +2107,7 @@ function Get-WinForgeLatestLogFile {
             return $null
         }
 
-        $latest = Get-ChildItem -LiteralPath $directory -Filter "winforge-*.log" -File -ErrorAction Stop |
-            Sort-Object LastWriteTime -Descending |
+        $latest = Get-WinForgeNewestFirst -Files @(Get-ChildItem -LiteralPath $directory -Filter "winforge-*.log" -File -ErrorAction Stop) |
             Select-Object -First 1
 
         if ($null -eq $latest) { return $null }
@@ -4075,21 +4157,25 @@ function Get-WinForgeChanges {
         }
     )
 
-    $sorted = @($entries | Where-Object { $_.Id } | Sort-Object -Property At -Descending)
+    # Na ordem do arquivo, que é a das anotações (a mais recente primeiro). A data de cada uma vem do relógio do PC, que
+    # pode ter estado atrasado ou adiantado: ela é mostrada, mas não decide a ordem.
+    $ordered = @($entries | Where-Object { $_.Id })
 
-    if ($Status) { return [PSCustomObject]@{ Status = $read.Status; Changes = $sorted } }
-    return $sorted
+    if ($Status) { return [PSCustomObject]@{ Status = $read.Status; Changes = $ordered } }
+    return $ordered
 }
 
 
 function Save-WinForgeChanges {
-    # Grava a lista inteira (as mais recentes até o limite). Falha em silêncio: o diário nunca interrompe uma ação.
+    # Grava a lista inteira na ordem recebida (a anotada por último primeiro), até o limite: saem as anotadas há mais
+    # tempo, e não as de data mais antiga, que pode ter vindo de um relógio atrasado. Falha em silêncio: o diário nunca
+    # interrompe uma ação.
     param (
         [AllowEmptyCollection()][object[]]$Changes = @()
     )
 
     try {
-        $kept = @($Changes | Sort-Object -Property At -Descending | Select-Object -First (Get-WinForgeChangeJournalLimit))
+        $kept = @($Changes | Select-Object -First (Get-WinForgeChangeJournalLimit))
         $document = [ordered]@{
             Format  = "WinForge.Changes"
             Version = 1
@@ -4138,7 +4224,7 @@ function Add-WinForgeChange {
             # Sem conseguir ler o diário gravado, gravar agora deixaria só esta mudança: as outras perderiam o desfazer.
             if ($current.Status -eq "Unreadable") { return $false }
 
-            $changes = @($current.Changes) + @([PSCustomObject]@{ Id = $id; At = $At; Action = $Action; Text = $Text; Undo = $Undo; Undone = $false })
+            $changes = @([PSCustomObject]@{ Id = $id; At = $At; Action = $Action; Text = $Text; Undo = $Undo; Undone = $false }) + @($current.Changes)
             return (Save-WinForgeChanges -Changes $changes)
         }
 
@@ -4146,6 +4232,12 @@ function Add-WinForgeChange {
     }
     catch {
         Write-Verbose "Histórico de mudanças: $($_.Exception.Message)"
+    }
+
+    # A mudança já foi feita, e quem anota não espera a resposta: o aviso sai daqui, na tela e no log da ação, para a
+    # pessoa saber que o desfazer não vai estar no Histórico.
+    if (Get-Command Write-WinForgeStatus -ErrorAction SilentlyContinue) {
+        Write-WinForgeStatus -Type Warning -Message (Get-WinForgeText 'A mudança foi feita, mas não entrou no Histórico de mudanças: o arquivo dele está em uso ou não pôde ser gravado.')
     }
 
     return ""
