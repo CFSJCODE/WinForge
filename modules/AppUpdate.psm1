@@ -15,27 +15,14 @@
 # ---------------------------------------------------------------------------
 
 function Get-WinForgeRepository {
-    return "guilhermehenn/winforge"
+    return "CFSJCODE/WinForge"
 }
 
 
 function Get-WinForgeWebsiteUrl {
-    # O site do WinForge, na página de um idioma (sem -Language, o da janela): o português na raiz, o inglês em /en/ e o
-    # espanhol em /es/. O download e a atualização continuam no GitHub (Get-WinForgeRepository).
-    param (
-        [string]$Language = ""
-    )
-
-    $site = "https://usewinforge.com.br"
-
-    if ([string]::IsNullOrEmpty($Language)) { $Language = [string](Get-WinForgeLanguage) }
-
-    switch ($Language) {
-        "en" { return "$site/en/" }
-        "es" { return "$site/es/" }
-    }
-
-    return $site
+    # O site do projeto original (em português). O download e a atualização deste fork vêm do GitHub
+    # (Get-WinForgeRepository), então este endereço serve só para o link "Site do WinForge" em Sobre o WinForge.
+    return "https://usewinforge.com.br"
 }
 
 

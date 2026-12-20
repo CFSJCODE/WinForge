@@ -883,8 +883,8 @@ O WinForge não envia dados do PC. Ele só consulta e baixa:
 
 | Para quê | Endereço | Quando |
 |---|---|---|
-| Verificar nova versão | `api.github.com/repos/guilhermehenn/winforge/releases/latest` e o download do release em `github.com` | Quando a pessoa pede; a consulta (sem o download), também pelo monitor, no máximo uma vez a cada 20 horas, fora da conexão limitada e da bateria |
-| Dados online (programas essenciais e datas de suporte do Windows) | `raw.githubusercontent.com/guilhermehenn/winforge/main/catalog/catalog.json` | Em Conferir dados online, e pelo monitor quando a última conferência tem mais de 7 dias |
+| Verificar nova versão | `api.github.com/repos/CFSJCODE/WinForge/releases/latest` e o download do release em `github.com` | Quando a pessoa pede; a consulta (sem o download), também pelo monitor, no máximo uma vez a cada 20 horas, fora da conexão limitada e da bateria |
+| Dados online (programas essenciais e datas de suporte do Windows) | `raw.githubusercontent.com/CFSJCODE/WinForge/main/catalog/catalog.json` | Em Conferir dados online, e pelo monitor quando a última conferência tem mais de 7 dias |
 | Teste de velocidade | `speed.cloudflare.com` (download e upload) | Quando a pessoa pede |
 | IP público | `api.ipify.org` | Na tela Informações de rede |
 | Testar conectividade | Ping em `1.1.1.1`, `8.8.8.8`, `9.9.9.9`, `www.microsoft.com` e `www.google.com`, os cinco juntos | Quando a pessoa pede |
