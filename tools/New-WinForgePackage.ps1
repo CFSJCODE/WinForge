@@ -75,7 +75,7 @@ function Get-WinForgePackageChangelog {
 
     if ($heads.Count -le 5) { return $Text }
 
-    $footer = "As versões anteriores estão no histórico completo: https://github.com/guilhermehenn/winforge/blob/main/CHANGELOG.md`r`n"
+    $footer = "As versões anteriores estão no histórico completo: https://github.com/CFSJCODE/WinForge/blob/main/CHANGELOG.md`r`n"
 
     return ($Text.Substring(0, $heads[5].Index).TrimEnd("`r", "`n") + "`r`n`r`n---`r`n`r`n" + $footer)
 }

@@ -1,6 +1,6 @@
 # Changelog
 
-O que mudou em cada versão publicada do WinForge. O detalhe de cada build está no [histórico de builds](https://github.com/guilhermehenn/winforge/blob/main/docs/historico-de-builds.md).
+O que mudou em cada versão publicada do WinForge. O detalhe de cada build está no [histórico de builds](https://github.com/CFSJCODE/WinForge/blob/main/docs/historico-de-builds.md).
 
 ## Fork em pt-BR — 20/12/2026
 
