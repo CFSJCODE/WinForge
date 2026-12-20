@@ -938,7 +938,7 @@ function Get-WinForgeSupportInfoText {
     $lines.Add("Created: $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss', $culture))")
     $lines.Add("Folder: $(Get-WinForgeAppRoot)")
     $lines.Add("Installed (Apps): $installed")
-    $lines.Add("Language: $(Get-WinForgeLanguage) (preference $(Get-WinForgeLanguagePreference); Windows $([System.Globalization.CultureInfo]::CurrentUICulture.Name))")
+    $lines.Add("Language: pt-BR (Windows $([System.Globalization.CultureInfo]::CurrentUICulture.Name))")
     $lines.Add("Windows: $windows")
     $lines.Add("64-bit Windows: $([Environment]::Is64BitOperatingSystem); 64-bit process: $([Environment]::Is64BitProcess)")
     $lines.Add("PowerShell: $($PSVersionTable.PSVersion) ($($PSVersionTable.PSEdition))")

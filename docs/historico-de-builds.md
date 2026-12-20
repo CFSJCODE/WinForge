@@ -2,12 +2,24 @@
 
 O detalhe de cada build do WinForge, da mais nova para a mais antiga. O resumo de cada versão publicada está no [CHANGELOG](../CHANGELOG.md).
 
-## Depois da 5.0.2 (ainda sem versão)
+## Depois da 5.0.2 (fork em pt-BR)
+
+Esta build existe só no fork `CFSJCODE/WinForge`: o WinForge passa a rodar em português do Brasil, só.
 
 ### Mudou para quem usa
 
-- **Atualizações atrasadas, com os dados de dezembro de 2026:** o catálogo (embutido e `catalog/catalog.json`) passa a conferir a atualização de segurança de novembro de 2026 (10/11), pela página "Windows release information" da Microsoft: 19045.7846 e 19044.7846 (KB5131096), 17763.9487 (KB5131085), 14393.9688 (KB5131291), 26100/26200/26300.9911 (o hotpatch KB5132043, menor que a KB5132061 do mesmo mês, para os PCs com hotpatch não contarem como atrasados) e 28000.3501 (KB5132059). Antes, a régua era a de outubro, e um PC sem as correções de novembro não aparecia como atrasado.
+- **Só português do Brasil:** inglês e espanhol saíram da janela, do menu do terminal, dos relatórios e dos documentos. O cartão **Idioma** não aparece mais em **Sobre o WinForge**, e o parâmetro `-Language` do `WinForge-Console.cmd` deixa de existir (um `-Language` passado é ignorado).
+- **Mensagens dos programas do Windows:** o que vem do `winget`, do Microsoft Defender, do DISM e do CHKDSK continua saindo no idioma do Windows, porque são esses programas que escrevem o texto.
+- **Atualizações atrasadas, com os dados de dezembro de 2026:** o catálogo (embutido e `catalog/catalog.json`) passa a conferir a atualização de segurança de novembro de 2026, pela página "Windows release information" da Microsoft.
 - **Windows 11 23H2:** chegou ao fim também no Enterprise e no Education (10/11/2026), e sai da conferência de atraso, como a 22H2.
+
+### Por dentro
+
+- **`modules/Core.psm1`:** o mecanismo gettext (lido de `lang/*.po`) foi substituído por `Get-WinForgeText` e `Get-WinForgeContextText` que só preenchem `{0}`, `{1}`... e devolvem o texto como está. `Get-WinForgeLanguage` devolve `"pt"` fixo. Saíram `Convert-WinForgeXamlText`, `Get-WinForgeLanguagePreference`, `Set-WinForgeLanguagePreference`, `Get-WinForgeLanguageChoices`, `Resolve-WinForgeLanguage`, `Get-WinForgeSystemLanguage`, `Get-WinForgeLanguageFor`, `Get-WinForgeLanguageFolder`, `Read-WinForgeTextCatalog`, `ConvertFrom-WinForgePoString` e `Get-WinForgeTextTable`. O módulo encolheu em cerca de 300 linhas.
+- **Janela:** `New-GuiLanguageCard` e `Set-GuiLanguagePreference` saíram, junto com as variáveis `$script:Language*` e a chamada a `Convert-WinForgeXamlText` ao carregar o XAML.
+- **Menu do terminal:** `Set-WinForgeInterfaceLanguage` (`modules/Launcher.psm1`) e o item `app.language` (`modules/Navigation.psm1`) saíram. As tabelas de tradução de arranque, no `WinForge.Gui.ps1` e no `WinForge.Console.ps1`, foram trocadas por retorno direto do texto em pt-BR.
+- **Empacotamento:** `lang` deixa de ser pasta do pacote (`$script:WinForgePackageFolders`, `Install.psm1`) e o filtro de `README*.md` passa a `README.md`. `tools/WinForge.pot` e `tools/Update-WinForgeTranslations.ps1` foram removidos.
+- **Documentos:** `README.pt-BR.md` virou `README.md`, com selos (versão, licença, Windows, PowerShell, idioma, issues, último commit) e crédito ao projeto original. `README.md` (inglês), `README.es.md`, `docs/images/inicio-en.png` e `docs/images/inicio-es.png` saíram. `CONTRIBUTING.md`, `docs/documentacao-tecnica.md` (seções 5.4, 7.1, 13.1, 18 e 22) e o fluxo "Desenvolvimento" foram atualizados.
 
 ## Build 5.0.2
 

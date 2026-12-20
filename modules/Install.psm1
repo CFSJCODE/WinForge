@@ -5,13 +5,13 @@
 # ao que era se algo falhar), a entrada em Aplicativos instalados e a desinstalação. Quem usa: o WinForge.Setup.ps1
 # (instalar, desinstalar e a troca de arquivos da atualização) e Sobre o WinForge > Verificar nova versão.
 #
-# Os arquivos do WinForge são os da raiz (WinForge*.cmd, WinForge.*.ps1, README*.md, CHANGELOG.md, LICENSE e o
-# SHA256SUMS.txt do zip) e os das pastas modules, gui, lang e assets. Só eles são trocados ou apagados: o que a pessoa
+# Os arquivos do WinForge são os da raiz (WinForge*.cmd, WinForge.*.ps1, README.md, CHANGELOG.md, LICENSE e o
+# SHA256SUMS.txt do zip) e os das pastas modules, gui e assets. Só eles são trocados ou apagados: o que a pessoa
 # puser na pasta fica. O tools\New-WinForgePackage.ps1 monta o zip da versão com esta mesma lista.
 
 $script:WinForgeUninstallKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WinForge"
-$script:WinForgePackageFolders = @("modules", "gui", "lang", "assets")
-$script:WinForgePackageRootFiles = @("WinForge*.cmd", "WinForge.*.ps1", "README*.md", "CHANGELOG.md", "LICENSE", "SHA256SUMS.txt")
+$script:WinForgePackageFolders = @("modules", "gui", "assets")
+$script:WinForgePackageRootFiles = @("WinForge*.cmd", "WinForge.*.ps1", "README.md", "CHANGELOG.md", "LICENSE", "SHA256SUMS.txt")
 $script:WinForgePublisher = "Guilherme Henn"
 # Quanto esperar o WinForge fechar antes de trocar os arquivos (segundos).
 $script:WinForgeUpdateWaitSeconds = 120
@@ -1207,10 +1207,6 @@ function Get-WinForgeSetupFiles {
     }
     catch {
         Write-Verbose "Módulos do Setup: $($_.Exception.Message)"
-    }
-
-    foreach ($file in @(Get-WinForgePackageFiles -Root $Root)) {
-        if (($file -split '[\\/]')[0] -eq "lang") { $files += $file }
     }
 
     return @($files | Select-Object -Unique)
