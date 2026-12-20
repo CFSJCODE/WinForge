@@ -299,6 +299,7 @@ function Get-WinForgeDismResult {
         "0x800F0907" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'uma política de rede impediu o DISM de baixar os arquivos do reparo — erro {0}' "$code") -Data @{ Notes = @($company) }) }
         "0x800F0954" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'o PC busca atualizações num servidor da empresa (WSUS), sem os arquivos do reparo — erro {0}' "$code") -Data @{ Notes = @($company, (Get-WinForgeText 'Num PC de casa, um bloqueador de atualizações pode ter feito isso: desfaça por ele e tente de novo.')) }) }
         "0x80070422" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'um serviço de que o DISM precisa está desativado (em geral, o Windows Update) — erro {0}' "$code") -Data @{ Notes = @((Get-WinForgeText 'Use Atualizações > Corrigir o Windows Update para religar o serviço.')) }) }
+        "0x800F0915" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'o DISM não encontrou em lugar nenhum os arquivos necessários para o reparo — erro {0}' "$code") -Data @{ Notes = @($internet, (Get-WinForgeText 'Se o erro persistir, instale as atualizações pendentes do Windows e tente de novo.')) }) }
     }
 
     # Operações do Windows esperando um reinício (0x800F0806 é o CBS_E_PENDING; 0x800F082F e o 3017 aparecem no mesmo
