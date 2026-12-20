@@ -4,7 +4,7 @@
         Title="WinForge" Width="1180" Height="760" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
         FontFamily="{DynamicResource UiFont}" FontSize="{DynamicResource BodySize}" UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display">
+        TextOptions.TextFormattingMode="Display" Typography.NumeralAlignment="Tabular">
   <Window.Resources>
     <!-- A largura dos cartões: o script a ajusta ao tamanho da janela (de 252 a 300), para a linha de cartões preencher a
          página (Update-GuiContentWidth). -->
@@ -17,11 +17,14 @@
     <FontFamily x:Key="DisplayFont">Segoe UI</FontFamily>
     <sys:Double x:Key="CaptionSize">12</sys:Double>
     <sys:Double x:Key="BodySize">14</sys:Double>
-    <sys:Double x:Key="BodyLargeSize">18</sys:Double>
+    <sys:Double x:Key="BodyLargeSize">16</sys:Double>
     <sys:Double x:Key="SubtitleSize">20</sys:Double>
     <sys:Double x:Key="TitleSize">28</sys:Double>
     <sys:Double x:Key="TitleLargeSize">40</sys:Double>
-    <sys:Double x:Key="CodeSize">12.5</sys:Double>
+    <sys:Double x:Key="CodeSize">12</sys:Double>
+    <!-- Tech Design: a família de dados (logs, IDs, códigos) é a JetBrains Mono, com a Cascadia Mono e a Consolas do
+         Windows como alternativas. -->
+    <FontFamily x:Key="MonoFont">JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
     <!-- As entrelinhas da escala (texto 14/20, subtítulo 20/28), nos textos que quebram linha. -->
     <sys:Double x:Key="BodyLineHeight">20</sys:Double>
     <sys:Double x:Key="SubtitleLineHeight">28</sys:Double>
@@ -134,7 +137,7 @@
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="MinHeight" Value="36"/>
       <Setter Property="Margin" Value="0,1"/>
-      <Setter Property="Padding" Value="10,0"/>
+      <Setter Property="Padding" Value="12,0"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
@@ -153,14 +156,14 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -185,7 +188,7 @@
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="MinHeight" Value="36"/>
       <Setter Property="Margin" Value="0,1"/>
-      <Setter Property="Padding" Value="10,0"/>
+      <Setter Property="Padding" Value="12,0"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
@@ -212,7 +215,7 @@
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Margin" Value="0,0,12,12"/>
       <Setter Property="Width" Value="{DynamicResource CardWidth}"/>
-      <Setter Property="Padding" Value="18"/>
+      <Setter Property="Padding" Value="20"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="VerticalContentAlignment" Value="Top"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingCard}"/>
@@ -232,14 +235,14 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -262,7 +265,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource ButtonLineBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
       <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
-      <Setter Property="Padding" Value="14,6"/>
+      <Setter Property="Padding" Value="16,6"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
@@ -281,14 +284,14 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -332,14 +335,14 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -365,7 +368,7 @@
       <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
       <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Padding" Value="14,6"/>
+      <Setter Property="Padding" Value="16,6"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
@@ -384,14 +387,14 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -414,7 +417,7 @@
       <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
       <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
-      <Setter Property="Padding" Value="10,6"/>
+      <Setter Property="Padding" Value="12,6"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingSmall}"/>
       <Setter Property="Template">
@@ -433,14 +436,14 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -467,7 +470,7 @@
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="MinHeight" Value="64"/>
-      <Setter Property="Padding" Value="18,10,16,10"/>
+      <Setter Property="Padding" Value="20,12,16,12"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInset}"/>
       <Setter Property="Template">
@@ -486,14 +489,14 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -515,7 +518,7 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
       <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
-      <Setter Property="Padding" Value="10,7"/>
+      <Setter Property="Padding" Value="12,8"/>
       <Setter Property="MinWidth" Value="240"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -537,14 +540,14 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -584,7 +587,7 @@
       <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-      <Setter Property="Padding" Value="16,11"/>
+      <Setter Property="Padding" Value="16,12"/>
       <Setter Property="Margin" Value="0,0,0,8"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -615,13 +618,13 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
       <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
-      <Setter Property="Padding" Value="14,5"/>
+      <Setter Property="Padding" Value="16,5"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingSmall}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="2" Padding="{TemplateBinding Padding}">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -641,14 +644,14 @@
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
       <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Padding" Value="14,5"/>
+      <Setter Property="Padding" Value="16,5"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingSmall}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="2.5">
-              <Border x:Name="Line" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="{TemplateBinding Padding}">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4.5">
+              <Border x:Name="Line" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
               </Border>
             </Border>
@@ -693,18 +696,18 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.083"/>
-                      <DoubleAnimation Storyboard.TargetName="KnobHover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
-                      <DoubleAnimation Storyboard.TargetName="TrackFill" Storyboard.TargetProperty="Opacity" To="0.88" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
+                      <DoubleAnimation Storyboard.TargetName="KnobHover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                      <DoubleAnimation Storyboard.TargetName="TrackFill" Storyboard.TargetProperty="Opacity" To="0.88" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
-                      <DoubleAnimation Storyboard.TargetName="KnobHover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.083"/>
-                      <DoubleAnimation Storyboard.TargetName="TrackFill" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.083"/>
+                      <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                      <DoubleAnimation Storyboard.TargetName="KnobHover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
+                      <DoubleAnimation Storyboard.TargetName="TrackFill" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -787,7 +790,7 @@
       <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
       <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
       <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
-      <Setter Property="Padding" Value="10,7"/>
+      <Setter Property="Padding" Value="12,8"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
@@ -954,7 +957,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="ToolTip">
             <Border Background="{DynamicResource CardBrush}" CornerRadius="4.5" MaxWidth="380">
-              <Border BorderBrush="{DynamicResource ThumbBrush}" BorderThickness="1" CornerRadius="4" Padding="10,6">
+              <Border BorderBrush="{DynamicResource ThumbBrush}" BorderThickness="1" CornerRadius="4" Padding="12,6">
                 <ContentPresenter>
                   <ContentPresenter.Resources>
                     <Style TargetType="TextBlock">
@@ -979,7 +982,7 @@
     <!-- Barra lateral -->
     <!-- Um tom à parte da janela e uma linha fina separando, como no desenho do WinForge 4.0 -->
     <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource SidebarLineBrush}" BorderThickness="0,0,1,0"
-            Padding="12,16,12,14">
+            Padding="12,16,12,16">
       <!-- Linhas na ordem da tela (logotipo, busca, páginas, rodapé): é também a ordem do Tab -->
       <Grid>
         <Grid.RowDefinitions>
@@ -994,7 +997,7 @@
         <Viewbox Grid.Row="0" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="6,2,0,0"
                  AutomationProperties.Name="WinForge">
           <StackPanel Orientation="Horizontal">
-            <Viewbox Height="{DynamicResource TitleSize}" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0" IsHitTestVisible="False">
+            <Viewbox Height="{DynamicResource TitleSize}" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False">
               <Canvas Width="746" Height="425">
                 <Canvas.RenderTransform>
                   <TranslateTransform X="-230" Y="-453"/>
@@ -1028,7 +1031,7 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <Viewbox Grid.Column="0" Width="15" Height="15" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+              <Viewbox Grid.Column="0" Width="15" Height="15" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                 <Canvas Width="24" Height="24">
                   <Path Data="M 10.5 16.5 A 6 6 0 1 1 10.5 4.5 A 6 6 0 1 1 10.5 16.5 Z M 15 15 L 19.5 19.5" Stroke="{DynamicResource DimBrush}"
                         StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
@@ -1041,7 +1044,7 @@
               <!-- A dica começa onde o texto começa: Padding (6) + o recuo interno do texto (2). A janela confere com o cursor. -->
               <TextBlock x:Name="SearchHint" Grid.Column="1" Text="Buscar" Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource BodySize}" Margin="8,0,0,0"
                          VerticalAlignment="Center" IsHitTestVisible="False"/>
-              <Border x:Name="SearchKeys" Grid.Column="2" Margin="0,0,7,0" CornerRadius="4.5" VerticalAlignment="Center" Background="{DynamicResource CardBrush}"
+              <Border x:Name="SearchKeys" Grid.Column="2" Margin="0,0,8,0" CornerRadius="4.5" VerticalAlignment="Center" Background="{DynamicResource CardBrush}"
                       IsHitTestVisible="False">
                 <Border Padding="5,1" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}">
                   <TextBlock Text="Ctrl K" FontSize="{DynamicResource CaptionSize}" Foreground="{DynamicResource DimBrush}"/>
@@ -1078,7 +1081,7 @@
 
         <!-- As áreas roláveis cortam o que passa da borda: margem negativa por fora e positiva por dentro deixam 4 px para o
              anel de foco sem mudar a posição do conteúdo (o mesmo nas outras listas da janela). -->
-        <ScrollViewer Grid.Row="2" Margin="-4,10,-4,0" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ScrollViewer Grid.Row="2" Margin="-4,12,-4,0" VerticalScrollBarVisibility="Auto" Focusable="False">
           <StackPanel x:Name="NavPanel" Margin="4"/>
         </ScrollViewer>
 
@@ -1086,7 +1089,7 @@
           <Border Height="1" Background="{DynamicResource SidebarLineBrush}" Margin="4,6,4,8"/>
           <!-- Páginas com Placement = Footer (Sobre o WinForge) -->
           <StackPanel x:Name="FooterNav"/>
-          <DockPanel Margin="10,8,4,0">
+          <DockPanel Margin="12,8,4,0">
             <Viewbox DockPanel.Dock="Left" Width="13" Height="13" VerticalAlignment="Top" Margin="0,1,8,0" IsHitTestVisible="False">
               <Canvas Width="24" Height="24">
                 <Path Data="M 12 3.2 L 19.5 6 V 11.5 C 19.5 16 16.4 19.4 12 20.8 C 7.6 19.4 4.5 16 4.5 11.5 V 6 Z" Stroke="{DynamicResource DimBrush}"
@@ -1109,14 +1112,14 @@
         </Grid.RowDefinitions>
         <!-- Aparece quando uma ação está rodando (ou acabou) e a pessoa foi olhar outra página -->
         <Border x:Name="RunStrip" Grid.Row="0" Visibility="Collapsed" Margin="0,0,12,16" CornerRadius="8.5" Background="{DynamicResource CardBrush}">
-          <Border Padding="16,10,10,10" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}">
+          <Border Padding="16,12,12,12" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="RunStripStop" Style="{StaticResource PillButton}" Content="Parar" Margin="0,0,8,0" AutomationProperties.Name="Parar a ação em andamento"/>
                 <Button x:Name="RunStripDismiss" Style="{StaticResource PillButton}" Content="Dispensar" Margin="0,0,8,0" Visibility="Collapsed"/>
                 <Button x:Name="RunStripView" Style="{StaticResource PrimaryButton}" Content="Ver"/>
               </StackPanel>
-              <Ellipse x:Name="RunStripDot" Width="9" Height="9" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+              <Ellipse x:Name="RunStripDot" Width="9" Height="9" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
               <StackPanel VerticalAlignment="Center">
                 <TextBlock x:Name="RunStripTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                 <TextBlock x:Name="RunStripText" Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource CaptionSize}" TextTrimming="CharacterEllipsis"/>
@@ -1124,8 +1127,8 @@
             </DockPanel>
           </Border>
         </Border>
-        <StackPanel Grid.Row="1" Margin="0,0,12,22">
-          <TextBlock x:Name="PageTitle" FontFamily="{DynamicResource DisplayFont}" FontSize="{DynamicResource TitleLargeSize}" FontWeight="Bold"
+        <StackPanel Grid.Row="1" Margin="0,0,12,24">
+          <TextBlock x:Name="PageTitle" FontFamily="{DynamicResource DisplayFont}" FontSize="{DynamicResource TitleSize}" FontWeight="Bold"
                      TextTrimming="CharacterEllipsis" TextOptions.TextFormattingMode="Ideal"/>
           <!-- Sem texto (o Início), a linha some, e o conteúdo sobe -->
           <TextBlock x:Name="PageSubtitle" Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource BodySize}" LineHeight="{DynamicResource BodyLineHeight}" Margin="0,4,0,0" TextWrapping="Wrap">
@@ -1153,9 +1156,9 @@
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <DockPanel Grid.Row="0" Margin="0,0,0,18">
+        <DockPanel Grid.Row="0" Margin="0,0,0,20">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
-            <Button x:Name="RerunButton" Style="{StaticResource PillButton}" Content="Executar de novo" Visibility="Collapsed" Margin="0,0,10,0"/>
+            <Button x:Name="RerunButton" Style="{StaticResource PillButton}" Content="Executar de novo" Visibility="Collapsed" Margin="0,0,12,0"/>
             <!-- Discreto: numa execução de mais de uma hora, o vermelho não pode ser o que mais chama a atenção na tela; a
                  confirmação continua. -->
             <Button x:Name="StopButton" Style="{StaticResource PillButton}" Content="Parar" AutomationProperties.Name="Parar a ação em andamento"/>
@@ -1173,13 +1176,13 @@
         </DockPanel>
 
         <!-- O andamento (etapa atual e progresso) e, ao terminar, o resultado; embaixo, o que já foi feito -->
-        <Border x:Name="RunHero" Grid.Row="1" Margin="0,0,0,14" CornerRadius="8.5" Background="{DynamicResource CardBrush}">
-          <Border Padding="22,20" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}">
+        <Border x:Name="RunHero" Grid.Row="1" Margin="0,0,0,16" CornerRadius="8.5" Background="{DynamicResource CardBrush}">
+          <Border Padding="24,20" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}">
             <StackPanel>
               <StackPanel x:Name="ProgressPanel">
                 <TextBlock x:Name="RunStepText" FontSize="{DynamicResource BodyLargeSize}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                 <TextBlock x:Name="ProgressText" Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource CaptionSize}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
-                <ProgressBar x:Name="RunProgress" Style="{StaticResource SlimProgress}" Margin="0,14,0,0" IsIndeterminate="True"/>
+                <ProgressBar x:Name="RunProgress" Style="{StaticResource SlimProgress}" Margin="0,16,0,0" IsIndeterminate="True"/>
               </StackPanel>
               <!-- Resultado real da ação: verde (tudo certo), amarelo (ressalvas), vermelho (falha), cinza (nada feito) -->
               <DockPanel x:Name="ResultBanner" Visibility="Collapsed">
@@ -1217,8 +1220,8 @@
              dos elementos é a do Tab.
              No alto do cartão: a etapa (quando o cartão do andamento sai para a lista ter espaço) e o que a ação acabou de dizer
              sobre a pergunta (as últimas linhas do resumo desde o último título), para a pergunta nunca ficar sem o contexto. -->
-        <Border DockPanel.Dock="Top" x:Name="PromptBar" Visibility="Collapsed" Margin="0,0,0,14" CornerRadius="8.5" Background="{DynamicResource CardBrush}">
-          <Border Padding="22,20" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource AccentTextBrush}">
+        <Border DockPanel.Dock="Top" x:Name="PromptBar" Visibility="Collapsed" Margin="0,0,0,16" CornerRadius="8.5" Background="{DynamicResource CardBrush}">
+          <Border Padding="24,20" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource AccentTextBrush}">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -1232,13 +1235,13 @@
               </Grid.RowDefinitions>
               <TextBlock x:Name="PromptStep" Grid.Row="0" Visibility="Collapsed" Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource CaptionSize}"
                          FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
-              <StackPanel x:Name="PromptContext" Grid.Row="1" Visibility="Collapsed" Margin="0,0,0,10"/>
+              <StackPanel x:Name="PromptContext" Grid.Row="1" Visibility="Collapsed" Margin="0,0,0,12"/>
               <TextBlock x:Name="PromptLabel" Grid.Row="2" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="{DynamicResource BodyLargeSize}" Margin="0,0,0,12"/>
               <!-- Filtro das listas de marcação longas (mais de 10 itens) -->
-              <Grid x:Name="PromptFilterRow" Grid.Row="3" Visibility="Collapsed" Margin="0,0,0,10">
+              <Grid x:Name="PromptFilterRow" Grid.Row="3" Visibility="Collapsed" Margin="0,0,0,12">
                 <TextBox x:Name="PromptFilter" Style="{StaticResource InputTextBox}" AutomationProperties.Name="Filtrar a lista"/>
                 <!-- Borda (1) + Padding (10) + o recuo interno do texto (2); a janela confere com o cursor. -->
-                <TextBlock x:Name="PromptFilterHint" Text="Filtrar a lista" Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource BodySize}" Margin="13,0,0,0"
+                <TextBlock x:Name="PromptFilterHint" Text="Filtrar a lista" Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource BodySize}" Margin="12,0,0,0"
                            VerticalAlignment="Center" IsHitTestVisible="False"/>
               </Grid>
               <!-- Um Tab só entra na lista (as setas andam entre os itens e o Espaço marca): numa lista de 80 programas, o Confirmar
@@ -1251,8 +1254,8 @@
               </ScrollViewer>
               <TextBlock x:Name="PromptFilterEmpty" Grid.Row="5" Visibility="Collapsed" Text="Nenhum item com esse texto." Foreground="{DynamicResource MutedBrush}"
                          FontSize="{DynamicResource BodySize}" Margin="2,0,0,12"/>
-              <DockPanel x:Name="PromptTextRow" Grid.Row="6" Margin="0,0,0,10">
-                <Button x:Name="PromptSend" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Enviar" Margin="10,0,0,0"/>
+              <DockPanel x:Name="PromptTextRow" Grid.Row="6" Margin="0,0,0,12">
+                <Button x:Name="PromptSend" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Enviar" Margin="12,0,0,0"/>
                 <TextBox x:Name="PromptInput" Style="{StaticResource InputTextBox}" AutomationProperties.LabeledBy="{Binding ElementName=PromptLabel}"/>
               </DockPanel>
               <!-- Cada botão tem 8 de margem embaixo (para quebrar em duas linhas); o -8 devolve o espaço do cartão por igual. -->
@@ -1263,7 +1266,7 @@
 
         <!-- Os detalhes técnicos: a saída completa da ação (a mesma do log) -->
         <Border x:Name="DetailsCard" VerticalAlignment="Top" CornerRadius="8.5" Background="{DynamicResource CardBrush}">
-          <Border Padding="10,6,10,10" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}">
+          <Border Padding="12,6,12,12" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}">
             <DockPanel>
               <DockPanel DockPanel.Dock="Top">
                 <!-- Os botões da saída só aparecem com os detalhes abertos (Set-GuiDetailsOpen): fechados, não há o que copiar à vista. -->
@@ -1298,8 +1301,8 @@
                     </Style>
                   </Border.Style>
                   <RichTextBox x:Name="OutputBox" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}"
-                               FontFamily="Cascadia Mono, Consolas" FontSize="{DynamicResource CodeSize}" IsReadOnly="True" IsReadOnlyCaretVisible="True"
-                               VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10,10"
+                               FontFamily="{DynamicResource MonoFont}" FontSize="{DynamicResource CodeSize}" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                               VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="12,12"
                                SelectionBrush="{DynamicResource AccentBrush}" AutomationProperties.Name="Detalhes técnicos da ação"/>
                   </Border>
               </Border>
