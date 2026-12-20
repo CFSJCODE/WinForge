@@ -272,12 +272,13 @@ function Get-WinForgeHighContrastConsolePalette {
 }
 
 
-# A escala de tamanhos do Windows 11 (Fluent 2): legenda, texto, texto grande, subtítulo, título, título grande (o nome
-# da página e os números do histórico no Início) e o mostrador (a nota de saúde). Todo texto da janela usa um destes,
-# multiplicado pelo tamanho do texto escolhido no Windows. Cada tamanho tem a sua entrelinha (12/16, 14/20, 18/24, 20/28,
-# 28/36, 40/52 e 68/92).
-$script:WinForgeTypeRamp = [ordered]@{ Caption = 12; Body = 14; BodyLarge = 18; Subtitle = 20; Title = 28; TitleLarge = 40; Display = 68 }
-$script:WinForgeLineRamp = [ordered]@{ Caption = 16; Body = 20; BodyLarge = 24; Subtitle = 28; Title = 36; TitleLarge = 52; Display = 92 }
+# A escala de tamanhos, alinhada ao design system Tech Design (escala de painel 11/12/13/14/16/20/28/40, grade de 4 px):
+# legenda (label 12), texto (body-lg 14), texto grande (title 16), subtítulo (heading 20), título (kpi 28, o nome da
+# página), título grande (kpi-primary 40, os números do histórico no Início) e o mostrador (a nota de saúde, a única
+# exceção da escala, por ser o número principal da janela). Todo texto da janela usa um destes, multiplicado pelo tamanho
+# do texto escolhido no Windows. Cada tamanho tem a sua entrelinha (12/16, 14/20, 16/22, 20/28, 28/36, 40/52 e 68/92).
+$script:WinForgeTypeRamp = [ordered]@{ Caption = 12; Body = 14; BodyLarge = 16; Subtitle = 20; Title = 28; TitleLarge = 40; Display = 68 }
+$script:WinForgeLineRamp = [ordered]@{ Caption = 16; Body = 20; BodyLarge = 22; Subtitle = 28; Title = 36; TitleLarge = 52; Display = 92 }
 
 
 function Get-WinForgeTextScale {
@@ -334,7 +335,7 @@ function Get-WinForgeLineRamp {
 function Convert-WinForgeXamlMotion {
     <#
     O XAML da janela antes de ser montado: com os efeitos de animação do Windows desligados (Animate $false), as transições
-    dos botões e da chave (Duration="0:0:0.083") passam a durar zero, e o estado muda na hora. Só essa duração é trocada:
+    dos botões e da chave (Duration="0:0:0.12") passam a durar zero, e o estado muda na hora. Só essa duração é trocada:
     nenhuma outra animação do XAML (a barra de andamento) usa esse valor.
     #>
     param (
@@ -344,7 +345,7 @@ function Convert-WinForgeXamlMotion {
 
     if ($Animate) { return $Xaml }
 
-    return $Xaml.Replace('Duration="0:0:0.083"', 'Duration="0:0:0"')
+    return $Xaml.Replace('Duration="0:0:0.12"', 'Duration="0:0:0"')
 }
 
 

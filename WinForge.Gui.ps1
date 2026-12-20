@@ -932,7 +932,7 @@ function New-GuiPanelBorder {
         $Content = $null
     )
 
-    if ($null -eq $Padding) { $Padding = New-Object System.Windows.Thickness (18, 14, 18, 14) }
+    if ($null -eq $Padding) { $Padding = New-Object System.Windows.Thickness (20, 16, 20, 16) }
 
     $border = New-GuiOutlinedBorder -Background $Background -BorderColor $BorderColor -Radius $Radius -Padding $Padding
     if ($null -ne $Content) { Set-GuiPanelContent -Panel $border -Content $Content }
@@ -979,7 +979,7 @@ function New-GuiButton {
     $row.Orientation = "Horizontal"
 
     $glyph = New-GuiIcon -Name $Icon -Size 15 -Color $iconColor
-    $glyph.Margin = New-Object System.Windows.Thickness (0, 0, 7, 0)
+    $glyph.Margin = New-Object System.Windows.Thickness (0, 0, 8, 0)
     [void]$row.Children.Add($glyph)
 
     # Sem cor própria: o texto herda a do botão (branco no principal, a do tema nos outros). Um pixel acima: a letra do
@@ -1127,7 +1127,7 @@ function New-GuiSectionHeading {
     param ([Parameter(Mandatory)][string]$Text)
 
     $heading = New-GuiText -Text $Text -Size $script:Type.Subtitle -Display
-    $heading.Margin = New-Object System.Windows.Thickness (0, 30, 12, 14)
+    $heading.Margin = New-Object System.Windows.Thickness (0, 32, 12, 16)
     Set-GuiAutomationName -Element $heading -Name (Get-WinForgeText 'Seção: {0}' "$Text")
 
     return $heading
@@ -1149,12 +1149,12 @@ function New-GuiNotice {
     # Aviso em destaque no alto de uma página (amarelo), com o ícone de atenção.
     param ([Parameter(Mandatory)][string]$Text)
 
-    $banner = New-GuiPanelBorder -Background $script:LevelColors.Warn.Back -BorderColor $script:LevelColors.Warn.Line -Radius 8 -Padding (New-Object System.Windows.Thickness (14, 10, 14, 10))
-    $banner.Margin = New-Object System.Windows.Thickness (0, 0, 12, 14)
+    $banner = New-GuiPanelBorder -Background $script:LevelColors.Warn.Back -BorderColor $script:LevelColors.Warn.Line -Radius 8 -Padding (New-Object System.Windows.Thickness (16, 12, 16, 12))
+    $banner.Margin = New-Object System.Windows.Thickness (0, 0, 12, 16)
 
     $row = New-Object System.Windows.Controls.DockPanel
     $glyph = New-GuiIcon -Name "warning" -Size 18 -Color $script:LevelColors.Warn.Dot
-    $glyph.Margin = New-Object System.Windows.Thickness (0, 0, 10, 0)
+    $glyph.Margin = New-Object System.Windows.Thickness (0, 0, 12, 0)
     $glyph.VerticalAlignment = "Top"
     Set-GuiDock -Element $glyph -Side "Left"
     [void]$row.Children.Add($glyph)
@@ -1470,7 +1470,7 @@ function Set-GuiTypography {
     Set-GuiResource -Dictionary $window.Resources -Key "SubtitleSize" -Value ([double]$script:Type.Subtitle)
     Set-GuiResource -Dictionary $window.Resources -Key "TitleSize" -Value ([double]$script:Type.Title)
     Set-GuiResource -Dictionary $window.Resources -Key "TitleLargeSize" -Value ([double]$script:Type.TitleLarge)
-    Set-GuiResource -Dictionary $window.Resources -Key "CodeSize" -Value ([double]([Math]::Round(12.5 * $scale * 2.0) / 2.0))
+    Set-GuiResource -Dictionary $window.Resources -Key "CodeSize" -Value ([double]([Math]::Round(12.0 * $scale * 2.0) / 2.0))
 
     return $changed
 }
@@ -1533,6 +1533,1847 @@ function Set-GuiThemePreference {
         $script:AppearanceFocusTarget = $null
     }
 }
+
+function Get-GuiIconDecoder {
+    # Abre assets\WinForge.ico com todos os tamanhos. O arquivo é lido para a memória (e não aberto por endereço) para
+    # funcionar com qualquer caractere no caminho, como # e %. Devolve $null se não houver ícone ou se ele for inválido.
+    try {
+        $path = Get-WinForgeIconPath
+
+        if ($null -eq $path) { return $null }
+
+        $script:IconStream = New-Object System.IO.MemoryStream (, [System.IO.File]::ReadAllBytes($path))
+
+        # BitmapDecoder.Create escolhe o decodificador certo (de ícone, neste caso) e mantém todos os tamanhos do arquivo.
+        return [System.Windows.Media.Imaging.BitmapDecoder]::Create($script:IconStream, [System.Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+    }
+    catch {
+        return $null
+    }
+}
+
+function Set-GuiFallbackWindowIcon {
+    # Reserva para quando o .ico não está na pasta: o mesmo desenho de assets\WinForge.svg (Get-WinForgeLogoDrawing),
+    # reduzido da caixa de 1024 para 64 px.
+    try {
+        $logo = Get-WinForgeLogoDrawing
+        $k = 64.0 / $logo.Box
+        $tile = New-Object System.Windows.Rect ($logo.TileX * $k, $logo.TileX * $k, $logo.TileSize * $k, $logo.TileSize * $k)
+
+        $visual = New-Object System.Windows.Media.DrawingVisual
+        $context = $visual.RenderOpen()
+        $context.DrawRoundedRectangle((New-GuiBrush $logo.TileColor), $null, $tile, $logo.TileRadius * $k, $logo.TileRadius * $k)
+        $context.PushTransform((New-Object System.Windows.Media.MatrixTransform ($logo.Scale * $k, 0.0, 0.0, $logo.Scale * $k, $logo.OffsetX * $k, $logo.OffsetY * $k)))
+
+        foreach ($part in $logo.Parts) {
+            $context.DrawGeometry((New-GuiBrush $part.Color), $null, [System.Windows.Media.Geometry]::Parse($part.Data))
+        }
+
+        $context.Pop()
+        $context.Close()
+
+        $bitmap = New-Object System.Windows.Media.Imaging.RenderTargetBitmap (64, 64, 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
+        $bitmap.Render($visual)
+        $bitmap.Freeze()
+        $window.Icon = $bitmap
+    }
+    catch {
+        # O ícone é opcional.
+    }
+}
+
+function Set-GuiWindowIcon {
+    $decoder = Get-GuiIconDecoder
+
+    if ($null -ne $decoder -and $decoder.Frames.Count -gt 0) {
+        try {
+            # O WPF escolhe sozinho o tamanho certo do .ico para a barra de título, a barra de tarefas e o Alt+Tab. O
+            # logotipo da barra lateral é desenhado pelo XAML, nas cores do tema.
+            $window.Icon = $decoder.Frames[0]
+            return
+        }
+        catch {
+            # Cai na reserva abaixo.
+        }
+    }
+
+    Set-GuiFallbackWindowIcon
+}
+
+function Set-GuiTaskbarProgress {
+    # Mostra o andamento no botão da barra de tarefas, para acompanhar com a janela minimizada. Error (vermelho) e
+    # Paused (amarelo) com a barra cheia servem de resultado enquanto a pessoa não volta à janela.
+    param (
+        [ValidateSet("None", "Indeterminate", "Normal", "Error", "Paused")]
+        [string]$State,
+        [double]$Value = 0
+    )
+
+    if ($null -eq $script:TaskbarInfo) { return }
+
+    try {
+        $script:TaskbarInfo.ProgressState = $State
+
+        if ($State -in "Normal", "Error", "Paused") {
+            # Os dois lados em double: com um 0 ou 1 inteiro, o PowerShell escolhe a versão para inteiros e a barra só
+            # mostrava vazia ou cheia (45% virava 0).
+            $script:TaskbarInfo.ProgressValue = [Math]::Max([double]0, [Math]::Min([double]1, $Value))
+        }
+    }
+    catch {
+        # Cosmético.
+    }
+}
+
+function Set-GuiTaskbarFlash {
+    # Faz o botão da janela piscar na barra de tarefas até a pessoa voltar a ela (ou para de piscar). Cosmético.
+    param ([bool]$On)
+
+    try {
+        $info = New-Object WinForge.NativeWindow+FlashInfo
+        $info.cbSize = [uint32][System.Runtime.InteropServices.Marshal]::SizeOf([type][WinForge.NativeWindow+FlashInfo])
+        $info.hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $window).Handle
+        $info.uCount = [uint32]0
+        $info.dwTimeout = [uint32]0
+
+        # 2 = botão da barra de tarefas; 12 = pisca até a janela ir para o primeiro plano. 0 = parar.
+        $info.dwFlags = $(if ($On) { [uint32]14 } else { [uint32]0 })
+
+        [void][WinForge.NativeWindow]::FlashWindowEx([ref]$info)
+    }
+    catch {
+        # Cosmético.
+    }
+}
+
+$window.Add_SourceInitialized({
+    Set-GuiTitleBarTheme -Target $window
+
+    # "Fixar na barra de tarefas" passa a abrir o WinForge (com o ícone dele), e não o PowerShell. Cosmético.
+    try { [void](Set-WinForgeWindowIdentity -Handle (New-Object System.Windows.Interop.WindowInteropHelper $window).Handle) } catch { }
+})
+Set-GuiWindowIcon
+
+try {
+    $script:TaskbarInfo = New-Object System.Windows.Shell.TaskbarItemInfo
+    $window.TaskbarItemInfo = $script:TaskbarInfo
+}
+catch {
+    $script:TaskbarInfo = $null
+}
+
+# O tema entra antes de qualquer controle ser montado pelo script (cada um guarda a cor com que foi criado).
+try { $script:ThemePreference = Get-WinForgeThemePreference } catch { $script:ThemePreference = "System" }
+[void](Set-GuiTypography)
+$startTheme = Get-GuiThemeState
+Set-GuiTheme -Name $startTheme.Name -Colors $startTheme.Colors -Signature $startTheme.Signature
+
+# --- Painel de saída -----------------------------------------------------------------------------------
+
+function Get-GuiConsoleBrush {
+    param ($Color)
+
+    $key = [string]$Color
+
+    if (-not $script:BrushCache.ContainsKey($key)) {
+        $hex = $script:ColorMap[$key]
+        if ($null -eq $hex) { $hex = $script:ColorMap["Gray"] }
+        $script:BrushCache[$key] = New-GuiBrush $hex
+    }
+
+    return $script:BrushCache[$key]
+}
+
+function Update-GuiOutputColors {
+    # Os detalhes técnicos já escritos ganham as cores do console do tema novo (cada trecho guarda o nome da cor).
+    try {
+        foreach ($block in @($outputBox.Document.Blocks)) {
+            foreach ($inline in @($block.Inlines)) {
+                if ($inline -is [System.Windows.Documents.Run]) {
+                    $inline.Foreground = Get-GuiConsoleBrush $inline.Tag
+                }
+            }
+        }
+    }
+    catch {
+        # Cosmético.
+    }
+}
+
+function Reset-GuiOutput {
+    $outputBox.Document.Blocks.Clear()
+    $paragraph = New-Object System.Windows.Documents.Paragraph
+    $paragraph.Margin = New-Object System.Windows.Thickness 0
+    [void]$outputBox.Document.Blocks.Add($paragraph)
+
+    $script:OutPara = $paragraph
+    $script:CurrentRuns = New-Object System.Collections.ArrayList
+    $script:CurrentText = ""
+    $script:LastLineInlines = @()
+    $script:LastLineProgress = $false
+    $script:LineCount = 0
+}
+
+function Complete-GuiOutputLine {
+    $text = $script:CurrentText
+    $runs = @($script:CurrentRuns)
+
+    $script:CurrentRuns = New-Object System.Collections.ArrayList
+    $script:CurrentText = ""
+
+    # Setas giratórias de programas nativos (- \ | /) não acrescentam informação.
+    if (Test-WinForgeSpinnerLine -Text $text) {
+        foreach ($run in $runs) { [void]$script:OutPara.Inlines.Remove($run) }
+        return
+    }
+
+    # O resumo da execução: as mensagens de estado, as etapas, as linhas "rótulo : valor" e os títulos de seção
+    # (confirmados pela linha de traços que vem logo depois deles).
+    Add-GuiActivityFromLine -Text $text -Colors @($runs | ForEach-Object { [string]$_.Tag })
+
+    $isProgress = Test-WinForgeProgressLine -Text $text
+
+    # Linhas de progresso consecutivas substituem a anterior em vez de empilhar.
+    if ($isProgress -and $script:LastLineProgress) {
+        foreach ($old in $script:LastLineInlines) { [void]$script:OutPara.Inlines.Remove($old) }
+    }
+
+    $lineBreak = New-Object System.Windows.Documents.LineBreak
+    [void]$script:OutPara.Inlines.Add($lineBreak)
+
+    $script:LastLineInlines = @($runs) + @($lineBreak)
+    $script:LastLineProgress = $isProgress
+    $script:LineCount++
+
+    # Mantém o painel leve em execuções muito longas.
+    if ($script:LineCount -gt 5000) {
+        $removed = 0
+
+        while ($removed -lt 1000 -and $null -ne $script:OutPara.Inlines.FirstInline) {
+            $first = $script:OutPara.Inlines.FirstInline
+
+            if ($first -is [System.Windows.Documents.LineBreak]) { $removed++ }
+
+            [void]$script:OutPara.Inlines.Remove($first)
+        }
+
+        $script:LineCount -= $removed
+    }
+}
+
+function Add-GuiOutputItem {
+    param ($Item)
+
+    if ($Item.Clear) {
+        Reset-GuiOutput
+        return
+    }
+
+    $color = [string]$Item.Color
+    $brush = Get-GuiConsoleBrush $color
+    $parts = ([string]$Item.Text).Split("`n")
+
+    for ($i = 0; $i -lt $parts.Length; $i++) {
+        $segment = $parts[$i]
+
+        if ($segment.Length -gt 0) {
+            $run = New-Object System.Windows.Documents.Run $segment
+            $run.Foreground = $brush
+
+            # O nome da cor fica no trecho: o resumo reconhece títulos de seção por ela e a troca de tema recolore.
+            $run.Tag = $color
+            [void]$script:OutPara.Inlines.Add($run)
+            [void]$script:CurrentRuns.Add($run)
+            $script:CurrentText += $segment
+        }
+
+        $isLast = ($i -eq $parts.Length - 1)
+
+        if ((-not $isLast) -or $Item.NewLine) {
+            Complete-GuiOutputLine
+        }
+    }
+}
+
+function Get-GuiOutputColumns {
+    # Largura dos detalhes técnicos em caracteres, para as tabelas e barras da saída caberem sem quebrar linha. Com os
+    # detalhes fechados, usa a largura da tela de execução.
+    try {
+        $width = $outputBox.ActualWidth
+        if ($width -le 0) { $width = $runView.ActualWidth - 44 }
+        if ($width -le 0) { $width = 760 }
+
+        $typeface = New-Object System.Windows.Media.Typeface ($outputBox.FontFamily, $outputBox.FontStyle, $outputBox.FontWeight, $outputBox.FontStretch)
+        $sample = New-Object System.Windows.Media.FormattedText ("0", [System.Globalization.CultureInfo]::InvariantCulture, [System.Windows.FlowDirection]::LeftToRight, $typeface, $outputBox.FontSize, [System.Windows.Media.Brushes]::White)
+        $columns = [int][Math]::Floor(($width - 34) / $sample.WidthIncludingTrailingWhitespace)
+
+        return [Math]::Max(80, [Math]::Min(160, $columns))
+    }
+    catch {
+        return 100
+    }
+}
+
+function Set-GuiRunStatus {
+    param ([string]$Text, [string]$DotColor)
+
+    $runStatus.Text = $Text
+    $runDot.Fill = New-GuiBrush $DotColor
+}
+
+function Reset-GuiActivity {
+    $script:ActivityEntries = New-Object System.Collections.ArrayList
+    $script:PendingSection = $null
+    $script:UncoveredLines = 0
+    $script:SummaryExpanded = $false
+    $script:RunStepSeen = $false
+    $script:RunStepIndex = 0
+    $script:RunStepTotal = 0
+    $script:RunStepDone = $false
+    $script:PromptContextHidden = New-Object System.Collections.ArrayList
+    $activityList.Children.Clear()
+    $activityPanel.Visibility = "Collapsed"
+    $activitySeparator.Visibility = "Visible"
+}
+
+function Add-GuiActivityFromLine {
+    # Decide se uma linha completa da saída entra no resumo. Um título de seção só entra quando a linha seguinte é a de
+    # traços; até lá fica guardado em PendingSection. Colors: as cores dos pedaços da linha, na ordem.
+    # UncoveredLines conta as linhas com texto que o resumo não mostra (tabelas, saída de programas, um título que não
+    # virou seção): sem nenhuma, o resumo diz tudo o que a ação escreveu (Test-GuiSummaryIsContent).
+    param (
+        [AllowEmptyString()][string]$Text,
+        [string[]]$Colors = @()
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Text)) {
+        return
+    }
+
+    $color = $(if (@($Colors).Count -gt 0) { [string]$Colors[0] } else { "" })
+    $isRule = Test-WinForgeRuleLine -Text $Text
+
+    if ($null -ne $script:PendingSection -and $isRule) {
+        $title = $script:PendingSection
+        $script:PendingSection = $null
+        Add-GuiActivity -Kind "Section" -Text $title
+        return
+    }
+
+    # O título guardado não foi confirmado pela linha de traços: era um texto ciano qualquer, que o resumo não mostra.
+    if ($null -ne $script:PendingSection) {
+        $script:PendingSection = $null
+        $script:UncoveredLines++
+    }
+
+    $entry = Get-WinForgeActivityEntry -Text $Text
+
+    if ($null -ne $entry) {
+        Add-GuiActivity -Kind $entry.Kind -Text $entry.Text
+        return
+    }
+
+    $fact = Get-WinForgeFactEntry -Text $Text -Colors $Colors
+
+    if ($null -ne $fact) {
+        Add-GuiActivity -Kind "Fact" -Text $fact.Text -Label $fact.Label -Value $fact.Value -Level $fact.Level
+        return
+    }
+
+    $script:PendingSection = Get-WinForgeSectionTitle -Text $Text -Color $color
+
+    if ($null -eq $script:PendingSection) {
+        $script:UncoveredLines++
+    }
+}
+
+function Test-GuiSummaryIsContent {
+    # O resumo diz tudo o que a ação escreveu: só mensagens do WinForge, linhas "rótulo : valor" e seções, sem tabela nem
+    # texto de programa (que só os detalhes técnicos mostram).
+    return ($script:ActivityEntries.Count -gt 0 -and $script:UncoveredLines -eq 0 -and $null -eq $script:PendingSection)
+}
+
+function New-GuiActivityRow {
+    # Uma linha do resumo: ícone do tipo (feito, atenção, erro, informação, em andamento, ignorado) e o texto; seções e
+    # etapas viram um subtítulo discreto; um fato ("rótulo : valor") vira rótulo apagado e valor, como no resumo do alto
+    # das páginas.
+    param ([Parameter(Mandatory)]$Entry)
+
+    if ($Entry.Kind -eq "Section" -or $Entry.Kind -eq "Step" -or $Entry.Kind -eq "Phase") {
+        $heading = New-GuiText -Text ([string]$Entry.Text) -Size $script:Type.Caption -Color $script:Theme.Muted -Bold $true
+        $heading.Margin = New-Object System.Windows.Thickness (0, 12, 0, 3)
+        return $heading
+    }
+
+    if ($Entry.Kind -eq "Fact") {
+        $line = New-Object System.Windows.Controls.DockPanel
+        $line.Margin = New-Object System.Windows.Thickness (28, 2, 0, 2)
+
+        $label = New-GuiText -Text ([string]$Entry.Label) -Size $script:Type.Body -Color $script:Theme.Muted
+        $label.Width = 210
+        $label.Margin = New-Object System.Windows.Thickness (0, 0, 12, 0)
+        Set-GuiDock -Element $label -Side "Left"
+        [void]$line.Children.Add($label)
+
+        # O valor que pede atenção (ou que confirma que está tudo certo) vem na cor do nível, como no console.
+        $value = switch ([string]$Entry.Level) {
+            "Ok"    { New-GuiText -Text ([string]$Entry.Value) -Size $script:Type.Body -Color $script:Theme.Ok }
+            "Warn"  { New-GuiText -Text ([string]$Entry.Value) -Size $script:Type.Body -Color $script:Theme.Warn -Bold $true }
+            "Bad"   { New-GuiText -Text ([string]$Entry.Value) -Size $script:Type.Body -Color $script:Theme.Bad -Bold $true }
+            default { New-GuiText -Text ([string]$Entry.Value) -Size $script:Type.Body }
+        }
+        [void]$line.Children.Add($value)
+
+        return $line
+    }
+
+    $looks = @{
+        Ok   = @{ Icon = "check-circle"; Color = $script:Theme.Ok }
+        Warn = @{ Icon = "warning"; Color = $script:Theme.Warn }
+        Bad  = @{ Icon = "error-circle"; Color = $script:Theme.Bad }
+        Info = @{ Icon = "info"; Color = $script:Theme.AccentText }
+        Run  = @{ Icon = "dots"; Color = $script:Theme.AccentText }
+        Skip = @{ Icon = "minus-circle"; Color = $script:Theme.Dim }
+    }
+
+    $look = $looks[[string]$Entry.Kind]
+    if ($null -eq $look) { $look = $looks.Info }
+
+    $row = New-Object System.Windows.Controls.DockPanel
+    $row.Margin = New-Object System.Windows.Thickness (0, 3, 0, 3)
+
+    $glyph = New-GuiIcon -Name $look.Icon -Size 17 -Color $look.Color
+    $glyph.Margin = New-Object System.Windows.Thickness (0, 1, 12, 0)
+    $glyph.VerticalAlignment = "Top"
+    Set-GuiDock -Element $glyph -Side "Left"
+    [void]$row.Children.Add($glyph)
+
+    [void]$row.Children.Add((New-GuiActivityText -Text ([string]$Entry.Text)))
+
+    return $row
+}
+
+function New-GuiActivityText {
+    # O texto de uma linha do resumo. Cada referência "Página > Item" ("Use Limpeza > Limpar o registro para...") vira um
+    # link que abre o item, como os botões dos pontos de atenção do Início: o próximo passo fica a um clique.
+    param ([string]$Text)
+
+    $reference = Find-WinForgeNavReference -Text $Text
+
+    if ($null -eq $reference) { return (New-GuiText -Text $Text -Size $script:Type.Body) }
+
+    $block = New-GuiText -Text "" -Size $script:Type.Body
+    $rest = $Text
+
+    while ($null -ne $reference) {
+        $before = $rest.Substring(0, $reference.Start)
+        $linked = $rest.Substring($reference.Start, $reference.Length)
+
+        if ($before) { [void]$block.Inlines.Add((New-Object System.Windows.Documents.Run $before)) }
+
+        $link = New-Object System.Windows.Documents.Hyperlink
+        [void]$link.Inlines.Add((New-Object System.Windows.Documents.Run $linked))
+        $link.Style = $window.FindResource("SummaryLink")
+        $link.Tag = $reference.ItemId
+        $link.ToolTip = (Get-WinForgeText 'Abrir {0}' "$linked")
+        $link.Add_Click({
+            param ($sender, $eventArgs)
+            $item = Get-WinForgeNavItem -Id ([string]$sender.Tag)
+            if ($null -ne $item) { Invoke-GuiNavItem -Item $item }
+        })
+        [void]$block.Inlines.Add($link)
+
+        $rest = $rest.Substring($reference.Start + $reference.Length)
+        $reference = Find-WinForgeNavReference -Text $rest
+    }
+
+    if ($rest) { [void]$block.Inlines.Add((New-Object System.Windows.Documents.Run $rest)) }
+
+    return $block
+}
+
+function Add-GuiActivity {
+    param (
+        [Parameter(Mandatory)][string]$Kind,
+        [Parameter(Mandatory)][string]$Text,
+
+        # Só para um fato ("rótulo : valor"); Level pinta o valor (Ok, Warn, Bad).
+        [string]$Label = "",
+        [string]$Value = "",
+        [string]$Level = "Normal"
+    )
+
+    # O título de seção que uma etapa escreve logo depois da marca "Etapa 3 de 9: título" repetiria a marca: a etapa em
+    # destaque e o resumo ficam com a marca, que diz também em que ponto do fluxo se está.
+    if ($Kind -eq "Section" -and $script:ActivityEntries.Count -gt 0) {
+        $last = $script:ActivityEntries[$script:ActivityEntries.Count - 1]
+
+        if ($last.Kind -eq "Step" -and ([string]$last.Text).EndsWith(": $Text")) { return }
+    }
+
+    $entry = [PSCustomObject]@{ Kind = $Kind; Text = $Text; Label = $Label; Value = $Value; Level = $Level }
+    [void]$script:ActivityEntries.Add($entry)
+    [void]$activityList.Children.Add((New-GuiActivityRow -Entry $entry))
+
+    # O resumo guarda as últimas 300 linhas; os detalhes técnicos têm tudo.
+    while ($script:ActivityEntries.Count -gt 300) {
+        $script:ActivityEntries.RemoveAt(0)
+        $activityList.Children.RemoveAt(0)
+    }
+
+    # Com uma pergunta na tela, o resumo pode estar escondido para a lista ter espaço (Update-GuiPromptFit). Uma linha que
+    # chega com a pergunta já à vista aumenta o cartão do andamento e empurra a pergunta: a conta é refeita.
+    if ($null -eq $script:ShownPrompt) { $activityPanel.Visibility = "Visible" } else { Request-GuiPromptFit }
+
+    # A frase em destaque é a etapa: depois da primeira "Etapa N de M" (o Otimizar), só outra etapa a troca; um título no
+    # meio dela ("Lixeira", "Reparar imagem e componentes") a faria parecer outra etapa. Sem etapas, vale o último título.
+    # O padrão sai do mesmo texto que o Otimizar escreve ("Etapa {0} de {1}: {2}"), no idioma da tela.
+    if ($null -eq $script:RunStepPattern) {
+        $script:RunStepPattern = '^' + ([regex]::Escape((Get-WinForgeText 'Etapa {0} de {1}: {2}')) -replace '\\\{0}', '(?<index>[0-9]+)' -replace '\\\{1}', '(?<total>[0-9]+)' -replace '\\\{2}.*$', '')
+    }
+
+    if ($Kind -eq "Step" -and $Text -match $script:RunStepPattern) {
+        $script:RunStepSeen = $true
+        $script:RunStepIndex = [int]$Matches["index"]
+        $script:RunStepTotal = [int]$Matches["total"]
+        $script:RunStepDone = $false
+        Set-GuiRunStep -Text $Text
+        [void](Update-GuiOverallProgress -Fraction 0.0)
+        Send-GuiAnnouncement -Element $runStepText
+    }
+    elseif ($Kind -eq "Phase") {
+        # Uma parte do fluxo que não é etapa (as perguntas antes da parte automática, o fim do Otimizar): ela toma o lugar
+        # da etapa em destaque, que já terminou, e a barra mostra essa etapa inteira feita. A conta das etapas não muda.
+        Set-GuiRunStep -Text $Text
+        $script:RunStepDone = $script:RunStepSeen
+        [void](Update-GuiOverallProgress)
+        Send-GuiAnnouncement -Element $runStepText
+    }
+    elseif (($Kind -eq "Section" -or $Kind -eq "Step") -and -not $script:RunStepSeen) {
+        Set-GuiRunStep -Text $Text
+    }
+
+    $activityScroll.ScrollToEnd()
+}
+
+function Update-GuiOverallProgress {
+    # Com etapas numeradas (o Otimizar), a barra e o botão na barra de tarefas mostram a execução inteira: as etapas já
+    # feitas mais a parte da etapa atual que a ferramenta informa (Fraction, de 0 a 1). Falso quando não há etapas.
+    param ([double]$Fraction = 0.0)
+
+    if ($script:RunStepTotal -le 0) { return $false }
+    if ($script:RunStepDone) { $Fraction = 1.0 }
+
+    $value = Get-WinForgeOverallProgress -Index $script:RunStepIndex -Total $script:RunStepTotal -Fraction $Fraction
+    $runProgress.IsIndeterminate = $false
+    $runProgress.Value = $value
+    Set-GuiTaskbarProgress -State Normal -Value ($value / 100)
+
+    return $true
+}
+
+function Show-GuiSummarySection {
+    # Rola o resumo até o último título de seção com este nome (sem nome, o último título, qualquer que seja), que fica no
+    # alto da área visível.
+    param ([string]$Title)
+
+    try {
+        for ($i = $script:ActivityEntries.Count - 1; $i -ge 0; $i--) {
+            $entry = $script:ActivityEntries[$i]
+
+            if ([string]$entry.Kind -eq "Section" -and ([string]::IsNullOrEmpty($Title) -or [string]$entry.Text -eq $Title) -and $i -lt $activityList.Children.Count) {
+                $activityScroll.UpdateLayout()
+                $offset = $activityList.Children[$i].TranslatePoint((New-Object System.Windows.Point (0, 0)), $activityList).Y
+                $activityScroll.ScrollToVerticalOffset([Math]::Max(0.0, $offset - 4))
+                return
+            }
+        }
+    }
+    catch {
+        Write-Verbose "Resumo: $($_.Exception.Message)"
+    }
+}
+
+function Update-GuiActivityList {
+    # Redesenha o resumo (troca de tema).
+    $activityList.Children.Clear()
+
+    foreach ($entry in @($script:ActivityEntries)) {
+        [void]$activityList.Children.Add((New-GuiActivityRow -Entry $entry))
+    }
+}
+
+function Set-GuiRunStep {
+    # A etapa em andamento, em destaque no alto da execução.
+    param ([string]$Text)
+
+    $runStepText.Text = $Text
+}
+
+function Set-GuiDetailsOpen {
+    # Mostra ou esconde os detalhes técnicos (a saída completa da ação). Abertos, eles ocupam o resto da tela e o resumo
+    # encolhe.
+    param ([bool]$Open)
+
+    $script:DetailsOpen = $Open
+    $detailsPanel.Visibility = $(if ($Open) { "Visible" } else { "Collapsed" })
+    $detailsActions.Visibility = $detailsPanel.Visibility
+    Set-GuiAutomationName -Element $detailsToggle -Name $(if ($Open) { (Get-WinForgeText 'Ocultar os detalhes técnicos') } else { (Get-WinForgeText 'Mostrar os detalhes técnicos') })
+    $detailsCard.VerticalAlignment = $(if ($Open) { "Stretch" } else { "Top" })
+    Update-GuiSummaryHeight -Refresh
+
+    # Com uma pergunta na tela, abrir os detalhes não pode empurrar os botões de resposta para fora.
+    if ($promptBar.Visibility -eq "Visible") { Update-GuiPromptFit }
+
+    try {
+        $detailsChevron.Data = [System.Windows.Media.Geometry]::Parse((Get-WinForgeIconData -Name $(if ($Open) { "chevron-down" } else { "chevron-right" })))
+    }
+    catch {
+        # Cosmético.
+    }
+
+    if ($Open) { $outputBox.ScrollToEnd() }
+}
+
+function Update-GuiSummaryHeight {
+    # A altura do resumo: menor com os detalhes técnicos abertos (eles ocupam o resto da tela), a de sempre com eles
+    # fechados e, quando o resumo é o conteúdo da tela (uma consulta como Sobre este PC), todo o espaço até o cartão dos
+    # detalhes. -Refresh refaz o layout antes de medir; o evento de tamanho da janela chama sem ele (o layout já está feito).
+    param ([switch]$Refresh)
+
+    if ($script:DetailsOpen) {
+        $activityScroll.MaxHeight = 132
+        return
+    }
+
+    if (-not $script:SummaryExpanded) {
+        $activityScroll.MaxHeight = 232
+        return
+    }
+
+    try {
+        if ($Refresh) { $runView.UpdateLayout() }
+
+        $top = $activityScroll.TranslatePoint((New-Object System.Windows.Point (0, 0)), $runView).Y
+        $activityScroll.MaxHeight = Get-WinForgeSummaryMaxHeight -ViewHeight $runView.ActualHeight -Top $top -DetailsHeight $detailsCard.ActualHeight
+    }
+    catch {
+        $activityScroll.MaxHeight = 232
+    }
+}
+
+function Set-GuiPromptState {
+    # Enquanto a ação espera uma resposta, a barra de progresso some e o status diz isso; o que a tela mostra em volta da
+    # pergunta (o cartão do andamento, o resumo, a etapa no alto da pergunta) é decidido por Update-GuiPromptFit.
+    param ([bool]$Shown)
+
+    if ($Shown) {
+        $runProgress.Visibility = "Collapsed"
+        $progressText.Visibility = $(if ([string]::IsNullOrEmpty($progressText.Text)) { "Collapsed" } else { "Visible" })
+
+        # Sem nada à vista no resumo (nada feito ainda, ou o que havia foi para dentro da pergunta) e sem andamento, o
+        # cartão do andamento sai e a pergunta fica no alto.
+        if (-not (Test-GuiSummaryHasVisibleRows) -and [string]::IsNullOrEmpty($progressText.Text)) {
+            $runHero.Visibility = "Collapsed"
+        }
+
+        Set-GuiRunStatus -Text (Get-WinForgeText 'Esperando a sua resposta') -DotColor $script:Theme.Warn
+    }
+    else {
+        Restore-GuiAroundPrompt
+        Set-GuiRunStatus -Text (Get-WinForgeText 'Em execução') -DotColor $script:Theme.Accent
+    }
+}
+
+function Restore-GuiAroundPrompt {
+    # Desfaz o que a pergunta mudou em volta dela: o cartão do andamento, o resumo (inteiro de novo, com as linhas que
+    # tinham ido para dentro da pergunta), a barra de progresso e a altura do cartão da pergunta.
+    Clear-GuiPromptContext
+    $promptStep.Visibility = "Collapsed"
+    $runProgress.Visibility = "Visible"
+    $progressText.Visibility = "Visible"
+    $runHero.Visibility = "Visible"
+    $activityPanel.Visibility = $(if ($script:ActivityEntries.Count -gt 0) { "Visible" } else { "Collapsed" })
+    $promptBar.MaxHeight = [double]::PositiveInfinity
+    Update-GuiSummaryHeight
+
+    try { $activityScroll.ScrollToEnd() } catch { Write-Verbose "Resumo: $($_.Exception.Message)" }
+}
+
+function Set-GuiPromptContext {
+    # O contexto da pergunta: o que a ação disse desde o último título (a pasta e o tamanho dela, o que deixa de abrir com
+    # o Windows, por que reiniciar), no máximo as 4 últimas linhas, vai para dentro do cartão, junto da pergunta. No
+    # resumo, essas linhas ficam escondidas enquanto a pergunta está na tela (não aparecem duas vezes) e voltam depois.
+    # Depois de uma lista longa de dados (o que o Verificar o PC encontrou), só as mensagens vão para o cartão: quatro
+    # linhas soltas do fim da lista ("Reinício pendente: não") não explicam a pergunta, e a lista inteira fica no resumo.
+    Clear-GuiPromptContext
+    $promptContext.Children.Clear()
+
+    $entries = $script:ActivityEntries
+    $count = $entries.Count
+    $start = $count
+
+    while ($start -gt 0 -and [string]$entries[$start - 1].Kind -notin @("Section", "Step", "Phase")) { $start-- }
+
+    $picked = @(for ($i = $start; $i -lt $count; $i++) { $i })
+    if ($picked.Count -gt 4) { $picked = @($picked | Where-Object { [string]$entries[$_].Kind -ne "Fact" }) }
+
+    foreach ($i in @($picked | Select-Object -Last 4)) {
+        [void]$promptContext.Children.Add((New-GuiActivityRow -Entry $entries[$i]))
+
+        if ($i -lt $activityList.Children.Count) {
+            $row = $activityList.Children[$i]
+            $row.Visibility = "Collapsed"
+            [void]$script:PromptContextHidden.Add($row)
+        }
+    }
+
+    $promptContext.Visibility = $(if ($promptContext.Children.Count -gt 0) { "Visible" } else { "Collapsed" })
+}
+
+function Clear-GuiPromptContext {
+    foreach ($row in @($script:PromptContextHidden)) { $row.Visibility = "Visible" }
+    $script:PromptContextHidden.Clear()
+}
+
+function Test-GuiSummaryHasVisibleRows {
+    # Sobrou alguma linha à vista no resumo (sem contar as que foram para dentro da pergunta)?
+    return (($script:ActivityEntries.Count - $script:PromptContextHidden.Count) -gt 0)
+}
+
+function Get-GuiPromptLayoutNow {
+    <#
+    As medidas da tela agora em Get-WinForgePromptLayout. Uma lista (ou opções em linha) pede pelo menos 40% da altura da
+    tela, e o resumo cede antes dela. Abertos, os detalhes técnicos ficam com o cabeçalho e um pedaço da saída, que cede
+    espaço antes do resumo e da lista; fechados, só com o cabeçalho.
+    O painel em volta já limita o cartão ao fim da tela; a conta precisa das medidas sem limite: o cartão é medido de
+    novo com altura livre (e volta a ser medido pelo painel na próxima passada), e a lista conta inteira (a altura do
+    conteúdo dela, ExtentHeight). O resto do cartão (a pergunta, o filtro, os botões) é o cartão menos a lista. O que está
+    à vista é lido em Visibility, que muda na hora, e não em IsVisible, que depende da tela já desenhada: uma lista medida
+    como vazia fazia o cartão inteiro parecer "a pergunta sem a lista", e ele ficava do tamanho da lista, sem rolar.
+    #>
+    $details = $(if ($script:DetailsOpen) { [double]$detailsToggle.ActualHeight + 18 + 150 } else { [double]$detailsCard.ActualHeight })
+    $detailsMin = $(if ($script:DetailsOpen) { [double]$detailsToggle.ActualHeight + 26 } else { $details })
+    $scroll = $null
+    if ($promptListScroll.Visibility -eq "Visible") { $scroll = $promptListScroll }
+    elseif ($promptOptionsScroll.Visibility -eq "Visible") { $scroll = $promptOptionsScroll }
+
+    $prompt = [double]$promptBar.ActualHeight
+    $list = 0.0
+
+    if ($null -ne $scroll) {
+        $list = [Math]::Max([double]$scroll.ExtentHeight, [double]$scroll.ActualHeight)
+        $prompt = $prompt - [double]$scroll.ActualHeight + $list
+    }
+
+    # Espremido abaixo da pergunta sem a lista (janela baixa), o cartão à vista esconde o tamanho do resto: a altura livre
+    # diz. Sem conseguir medir, fica a conta acima.
+    try {
+        if ([double]$promptBar.ActualWidth -gt 0) {
+            $promptBar.Measure((New-Object System.Windows.Size ([double]$promptBar.ActualWidth, [double]::PositiveInfinity)))
+            $free = [double]$promptBar.DesiredSize.Height - [double]$promptBar.Margin.Top - [double]$promptBar.Margin.Bottom
+            $promptBar.InvalidateMeasure()
+            if ($free -gt $prompt) { $prompt = $free }
+        }
+    }
+    catch {
+        Write-Verbose "Altura livre da pergunta: $($_.Exception.Message)"
+    }
+
+    $view = [double]$runView.ActualHeight
+    $minList = $(if ($list -gt 0) { [Math]::Max(160.0, [Math]::Floor(0.4 * $view)) } else { 160.0 })
+    $summary = $(if ($runHero.Visibility -eq "Visible" -and $activityPanel.Visibility -eq "Visible") { [double]$activityScroll.ActualHeight } else { 0.0 })
+
+    return (Get-WinForgePromptLayout -ViewHeight $view `
+        -PromptTop $promptBar.TranslatePoint((New-Object System.Windows.Point (0, 0)), $runView).Y `
+        -Margin $promptBar.Margin.Bottom -DetailsHeight $details -DetailsMinHeight $detailsMin -PromptHeight $prompt `
+        -ListHeight $list -SummaryHeight $summary -MinList $minList)
+}
+
+function Request-GuiPromptFit {
+    # Refaz a conta do tamanho da pergunta logo depois de a tela ser desenhada (um instante depois): o que muda em volta
+    # dela depois de ela aparecer (linhas novas no resumo, a lista desenhada por inteiro) não deixa o cartão passar do fim.
+    if ($null -eq $script:PromptFitTimer) { return }
+
+    $script:PromptFitTimer.Stop()
+    $script:PromptFitTimer.Start()
+}
+
+function Update-GuiPromptFit {
+    <#
+    A tela de execução não rola, e os botões da pergunta têm de ficar sempre à vista, em qualquer tamanho de janela: o
+    cartão da pergunta fica limitado ao espaço que sobra até os detalhes técnicos (dentro dele, só a lista encolhe e
+    rola), e o resumo acima encolhe antes quando a lista ficaria apertada (Get-WinForgePromptLayout). Um resumo com menos
+    de três linhas à vista não ajuda: ele some, e com ele o cartão do andamento, e a etapa vai para o alto da pergunta, em
+    letra pequena. O que a pergunta precisa do resumo já está dentro dela (Set-GuiPromptContext). Roda quando a pergunta
+    aparece, quando a janela muda de tamanho e quando os detalhes abrem ou fecham.
+    #>
+    if ($promptBar.Visibility -ne "Visible") { return }
+
+    try {
+        # Primeiro, as medidas sem limite nenhum, com o cartão do andamento e o resumo como ficariam sem a pergunta.
+        $hasStep = ($script:RunStepSeen -and -not [string]::IsNullOrWhiteSpace($runStepText.Text))
+        $hasRows = Test-GuiSummaryHasVisibleRows
+        $promptBar.MaxHeight = [double]::PositiveInfinity
+        $promptStep.Visibility = "Collapsed"
+        $promptContext.Visibility = $(if ($promptContext.Children.Count -gt 0) { "Visible" } else { "Collapsed" })
+        $activityPanel.Visibility = $(if ($hasRows) { "Visible" } else { "Collapsed" })
+        $runHero.Visibility = $(if ($hasRows) { "Visible" } else { "Collapsed" })
+        Update-GuiSummaryHeight
+        $runView.UpdateLayout()
+
+        $layout = Get-GuiPromptLayoutNow
+
+        if (-not $hasRows -or ($layout.SummaryMaxHeight -ge 0 -and $layout.SummaryMaxHeight -lt 72)) {
+            $activityPanel.Visibility = "Collapsed"
+            $runHero.Visibility = "Collapsed"
+
+            if ($hasStep) {
+                $promptStep.Text = $runStepText.Text
+                $promptStep.Visibility = "Visible"
+            }
+
+            $runView.UpdateLayout()
+            $layout = Get-GuiPromptLayoutNow
+        }
+        elseif ($layout.SummaryMaxHeight -ge 0) {
+            $activityScroll.MaxHeight = $layout.SummaryMaxHeight
+        }
+
+        # Nem sem o cartão do andamento a pergunta cabe (janela baixa, texto grande): as linhas do resumo copiadas para
+        # dentro dela saem antes, para os botões continuarem à vista. Elas continuam no resumo e nos detalhes técnicos.
+        if ([bool](Get-WinForgeJsonValue -Object $layout -Name "Cramped" -Default $false) -and $promptContext.Visibility -eq "Visible") {
+            $promptContext.Visibility = "Collapsed"
+            $runView.UpdateLayout()
+            $layout = Get-GuiPromptLayoutNow
+        }
+
+        $promptBar.MaxHeight = $layout.PromptMaxHeight
+
+        # Encolhido, o resumo continua mostrando as últimas linhas, e não as do começo da execução.
+        if ($activityPanel.Visibility -eq "Visible") {
+            $activityScroll.UpdateLayout()
+            $activityScroll.ScrollToEnd()
+        }
+    }
+    catch {
+        Write-Verbose "Tamanho da pergunta: $($_.Exception.Message)"
+
+        # Sem a conta, o cartão nunca fica sem limite: vai, no máximo, até o fim da tela (a lista rola e os botões ficam à
+        # vista; os detalhes técnicos podem ficar abaixo).
+        try {
+            $top = $promptBar.TranslatePoint((New-Object System.Windows.Point (0, 0)), $runView).Y
+            $promptBar.MaxHeight = [Math]::Max(160.0, [Math]::Floor([double]$runView.ActualHeight - $top - $promptBar.Margin.Bottom))
+        }
+        catch {
+            $promptBar.MaxHeight = 420
+        }
+    }
+}
+
+# --- Perguntas: botões, listas de marcação e texto -----------------------------------------------------------
+function Submit-GuiPrompt {
+    param ([string]$Answer, [int]$Index = -1)
+
+    $prompt = $script:ShownPrompt
+
+    if ($null -eq $prompt) { return }
+
+    $script:ShownPrompt = $null
+    $promptBar.Visibility = "Collapsed"
+    Set-GuiPromptState -Shown $false
+    Complete-WinForgeGuiPrompt -Session $script:GuiSession -Prompt $prompt -Answer $Answer -ChoiceIndex $Index
+}
+
+function Submit-GuiMultiPrompt {
+    param ([bool]$Accepted)
+
+    $prompt = $script:ShownPrompt
+
+    if ($null -eq $prompt) { return }
+
+    $keys = @()
+
+    if ($Accepted) {
+        $keys = @($promptList.Children | Where-Object { $_.IsChecked } | ForEach-Object { [string]$_.Tag })
+    }
+
+    $script:ShownPrompt = $null
+    $promptBar.Visibility = "Collapsed"
+    Set-GuiPromptState -Shown $false
+    Complete-WinForgeGuiPrompt -Session $script:GuiSession -Prompt $prompt -Keys $keys -Accepted:$Accepted
+}
+
+function Update-GuiPromptTheme {
+    # Refaz a pergunta que está na tela (troca de tema), mantendo as marcações, o filtro e o texto digitado.
+    $prompt = $script:ShownPrompt
+    if ($null -eq $prompt) { return }
+
+    $checked = @($promptList.Children | Where-Object { $_.IsChecked } | ForEach-Object { [string]$_.Tag })
+    $hadList = ($promptList.Children.Count -gt 0)
+    $filterText = [string]$promptFilter.Text
+    $typed = [string]$promptInput.Text
+
+    Show-GuiPromptBar -Prompt $prompt
+
+    if ($hadList) {
+        foreach ($child in $promptList.Children) { $child.IsChecked = ($checked -contains [string]$child.Tag) }
+        Update-GuiMultiPromptCount
+    }
+
+    if ($promptFilterRow.Visibility -eq "Visible" -and $filterText) {
+        $promptFilter.Text = $filterText
+        Update-GuiPromptFilter
+    }
+
+    if ($promptTextRow.Visibility -eq "Visible") { $promptInput.Text = $typed }
+}
+
+function Update-GuiPromptFilter {
+    # O filtro das listas de marcação longas: mostra só os itens com todas as palavras digitadas (sem diferença de
+    # maiúsculas nem de acentos). O que já está marcado continua marcado mesmo escondido, e conta no Confirmar; "Marcar
+    # todos" e "Limpar" valem para os itens à vista.
+    $typed = [string]$promptFilter.Text
+    $words = @((ConvertTo-WinForgeSearchText -Text $typed) -split '\s+' | Where-Object { $_ })
+    $shown = 0
+
+    foreach ($child in $promptList.Children) {
+        $text = [string]$script:PromptFilterTexts[[string]$child.Tag]
+        $match = $true
+
+        foreach ($word in $words) {
+            if (-not $text.Contains($word)) { $match = $false; break }
+        }
+
+        $child.Visibility = $(if ($match) { "Visible" } else { "Collapsed" })
+        if ($match) { $shown++ }
+    }
+
+    $promptFilterHint.Visibility = $(if ([string]::IsNullOrEmpty($typed)) { "Visible" } else { "Collapsed" })
+    $promptFilterEmpty.Visibility = $(if ($shown -eq 0 -and $promptList.Children.Count -gt 0) { "Visible" } else { "Collapsed" })
+
+    foreach ($child in $promptButtons.Children) {
+        if ($child.Tag -is [hashtable] -and $child.Tag.Role -eq "all") {
+            $child.Content = $(if ($words.Count -gt 0) { (Get-WinForgeText 'Marcar os {0} à vista' "$shown") } else { (Get-WinForgeText 'Marcar todos') })
+        }
+    }
+}
+
+function Update-GuiMultiPromptCount {
+    # O botão de confirmar conta o que vai acontecer: numa lista comum, os itens marcados ("Desinstalar (2)", desligado sem
+    # nenhum); numa revisão (a lista veio com o estado de agora já marcado), as mudanças ("Aplicar (3)"), e "Continuar"
+    # quando nada mudou. Na revisão ele nunca fica desligado: desmarcar tudo também é uma resposta.
+    $checkedKeys = @($promptList.Children | Where-Object { $_.IsChecked } | ForEach-Object { [string]$_.Tag })
+    $review = [bool]$script:PromptReview
+    $changes = @($promptList.Children | Where-Object { [bool]$_.IsChecked -ne (@($script:PromptInitialKeys) -contains [string]$_.Tag) }).Count
+
+    foreach ($child in $promptButtons.Children) {
+        if ($child.Tag -is [hashtable] -and $child.Tag.Role -eq "confirm") {
+            $label = [string]$child.Tag.Label
+
+            if ($review) {
+                $child.Content = $(if ($changes -gt 0) { "$label ($changes)" } else { (Get-WinForgeText 'Continuar') })
+                $child.IsEnabled = $true
+            }
+            else {
+                $child.Content = "$label ($($checkedKeys.Count))"
+                $child.IsEnabled = ($checkedKeys.Count -gt 0)
+            }
+        }
+    }
+}
+
+function New-GuiPromptButton {
+    # Danger: a resposta apaga algo sem volta (o Sim de esvaziar a Lixeira): o botão de perigo, mesmo sendo o padrão.
+    param (
+        [string]$Text,
+        [string]$Description = "",
+        [bool]$Accent = $false,
+        [bool]$Exit = $false,
+        [bool]$Danger = $false,
+        $Tag
+    )
+
+    $kind = $(if ($Danger -and -not $Exit) { "Danger" } elseif ($Accent -and -not $Exit) { "Primary" } else { "Secondary" })
+    $button = New-GuiButton -Text $Text -Kind $kind -Tag $Tag
+    $button.Margin = New-Object System.Windows.Thickness (0, 0, 12, 8)
+
+    if (-not [string]::IsNullOrWhiteSpace($Description)) {
+        $button.ToolTip = $Description
+    }
+
+    return $button
+}
+
+function New-GuiPromptOption {
+    # Uma opção da pergunta em linha, como nas listas de escolha dos sistemas atuais: título, descrição e a seta. A
+    # opção recomendada vem destacada; a que apaga algo sem volta (Danger), com o título e o contorno na cor de perigo.
+    param (
+        [string]$Text,
+        [string]$Description = "",
+        [bool]$Accent = $false,
+        [bool]$Danger = $false,
+        $Tag
+    )
+
+    $button = New-Object System.Windows.Controls.Button
+    $button.Style = $window.FindResource("OptionButton")
+    $button.Tag = $Tag
+    Set-GuiAutomationName -Element $button -Name $(if ([string]::IsNullOrWhiteSpace($Description)) { $Text } else { "$Text. $Description" })
+
+    $row = New-Object System.Windows.Controls.DockPanel
+
+    $chevron = New-GuiIcon -Name "chevron-right" -Size 16 -Color $script:Theme.Dim
+    $chevron.Margin = New-Object System.Windows.Thickness (12, 0, 0, 0)
+    Set-GuiDock -Element $chevron -Side "Right"
+    [void]$row.Children.Add($chevron)
+
+    $stack = New-Object System.Windows.Controls.StackPanel
+    $stack.VerticalAlignment = "Center"
+    [void]$stack.Children.Add((New-GuiText -Text $Text -Size $script:Type.Body -Bold $true -Color $(if ($Danger) { $script:Theme.Danger } else { $script:Theme.Text })))
+
+    if (-not [string]::IsNullOrWhiteSpace($Description)) {
+        $detail = New-GuiText -Text $Description -Size $script:Type.Caption -Color $script:Theme.Muted
+        $detail.Margin = New-Object System.Windows.Thickness (0, 2, 0, 0)
+        [void]$stack.Children.Add($detail)
+    }
+
+    [void]$row.Children.Add($stack)
+    $button.Content = $row
+
+    # A borda na cor do texto de destaque, que passa de 3:1 sobre o fundo do cartão nos dois temas (é a mesma do anel de
+    # foco).
+    if ($Accent) {
+        $button.Background = New-GuiBrush $script:Theme.AccentCard
+        $button.BorderBrush = New-GuiBrush $script:Theme.AccentText
+    }
+    elseif ($Danger) {
+        $button.BorderBrush = New-GuiBrush $script:Theme.Danger
+    }
+
+    return $button
+}
+
+function Show-GuiPromptBar {
+    param ($Prompt)
+
+    $plan = Get-WinForgePromptPlan -Prompt $Prompt
+
+    $promptLabel.Text = $plan.Label
+    $promptButtons.Children.Clear()
+    $promptOptions.Children.Clear()
+    $promptList.Children.Clear()
+    $promptListScroll.Visibility = "Collapsed"
+    $promptOptionsScroll.Visibility = "Collapsed"
+    $promptTextRow.Visibility = "Collapsed"
+    $promptFilterRow.Visibility = "Collapsed"
+    $promptFilterEmpty.Visibility = "Collapsed"
+    $script:PromptFilterTexts = @{}
+    $script:PromptInitialKeys = @()
+    $script:PromptReview = $false
+
+    # O que a ação acabou de dizer sobre a pergunta fica junto dela, dentro do cartão.
+    Set-GuiPromptContext
+
+    # Quem recebe o foco do teclado quando a pergunta aparece (sem isso ele ficava na tela, e o primeiro Tab caía em
+    # "Parar"): a primeira linha de uma lista de marcação; a resposta padrão, quando a ação deu uma (Enter = a padrão, como
+    # no console), mesmo que seja a saída e outra opção esteja em destaque; sem padrão, a saída que não muda nada
+    # (Cancelar, Voltar, Não), para um Enter a mais não confirmar nada.
+    $focusTarget = $null
+    $safeTarget = $null
+    $hasDefault = -not [string]::IsNullOrEmpty([string]$Prompt.DefaultKey)
+
+    if ($plan.Kind -eq "multi") {
+        foreach ($option in $plan.Options) {
+            # O texto em que o filtro procura: o nome e a descrição do item, sem acentos.
+            $script:PromptFilterTexts[[string]$option.Key] = ConvertTo-WinForgeSearchText -Text "$($option.Label) $($option.Description)"
+
+            $box = New-Object System.Windows.Controls.CheckBox
+            $box.Style = $window.FindResource("ListCheckBox")
+            $box.Tag = [string]$option.Key
+            $box.IsChecked = [bool]$option.Selected
+
+            $stack = New-Object System.Windows.Controls.StackPanel
+            [void]$stack.Children.Add((New-GuiText -Text ([string]$option.Label) -Size $script:Type.Body))
+
+            if (-not [string]::IsNullOrWhiteSpace([string]$option.Description)) {
+                [void]$stack.Children.Add((New-GuiText -Text ([string]$option.Description) -Size $script:Type.Caption -Color $script:Theme.Muted))
+            }
+
+            $box.Content = $stack
+
+            # O conteúdo é um painel: sem nome próprio, o leitor de tela anunciaria só "caixa de seleção".
+            Set-GuiAutomationName -Element $box -Name $(if ([string]::IsNullOrWhiteSpace([string]$option.Description)) { [string]$option.Label } else { "$($option.Label). $($option.Description)" })
+            $box.Add_Click({ Update-GuiMultiPromptCount })
+            [void]$promptList.Children.Add($box)
+
+            if ($null -eq $focusTarget) { $focusTarget = $box }
+        }
+
+        $promptListScroll.Visibility = "Visible"
+
+        # Numa revisão (a ação pediu -AllowNone: a lista vem com o estado de agora marcado, como o que abre com o Windows e
+        # os ajustes em uso), o botão conta as mudanças, e não há "Desmarcar tudo" (seria o espelho do "Marcar todos" que a
+        # revisão já não tem). Uma lista comum com itens já marcados (os recomendados) conta os marcados, como sempre.
+        $review = ($null -ne $Prompt.PSObject.Properties["AllowNone"] -and [bool]$Prompt.AllowNone)
+        $script:PromptReview = $review
+        $script:PromptInitialKeys = $(if ($review) { @($plan.Options | Where-Object { [bool]$_.Selected } | ForEach-Object { [string]$_.Key }) } else { @() })
+
+        $confirmLabel = $(if ($null -ne $Prompt.PSObject.Properties["ConfirmLabel"] -and -not [string]::IsNullOrWhiteSpace([string]$Prompt.ConfirmLabel)) { [string]$Prompt.ConfirmLabel } elseif ($review) { (Get-WinForgeText 'Aplicar') } else { (Get-WinForgeText 'Confirmar') })
+        $cancelLabel = $(if ($null -ne $Prompt.PSObject.Properties["CancelLabel"] -and -not [string]::IsNullOrWhiteSpace([string]$Prompt.CancelLabel)) { [string]$Prompt.CancelLabel } else { (Get-WinForgeText 'Cancelar') })
+
+        $confirm = New-GuiPromptButton -Text "$confirmLabel (0)" -Accent $true -Tag @{ Role = "confirm"; Label = $confirmLabel }
+        $confirm.Add_Click({ Submit-GuiMultiPrompt -Accepted $true })
+        [void]$promptButtons.Children.Add($confirm)
+
+        # Sem "Marcar todos" onde marcar tudo de uma vez seria um desastre (desinstalar programas, remover aplicativos).
+        $noSelectAll = ($null -ne $Prompt.PSObject.Properties["NoSelectAll"] -and [bool]$Prompt.NoSelectAll)
+
+        if (-not $noSelectAll) {
+            $all = New-GuiPromptButton -Text (Get-WinForgeText 'Marcar todos') -Tag @{ Role = "all" }
+            $all.Add_Click({
+                foreach ($child in $promptList.Children) { if ($child.Visibility -eq "Visible") { $child.IsChecked = $true } }
+                Update-GuiMultiPromptCount
+            })
+            [void]$promptButtons.Children.Add($all)
+        }
+
+        if (-not $review) {
+            $none = New-GuiPromptButton -Text (Get-WinForgeText 'Desmarcar tudo') -Tag @{ Role = "none" }
+            $none.Add_Click({
+                foreach ($child in $promptList.Children) { if ($child.Visibility -eq "Visible") { $child.IsChecked = $false } }
+                Update-GuiMultiPromptCount
+            })
+            [void]$promptButtons.Children.Add($none)
+        }
+
+        $cancel = New-GuiPromptButton -Text $cancelLabel -Exit $true -Tag @{ Role = "cancel" }
+        $cancel.Add_Click({ Submit-GuiMultiPrompt -Accepted $false })
+        [void]$promptButtons.Children.Add($cancel)
+
+        Update-GuiMultiPromptCount
+
+        # Uma lista longa (programas instalados, itens de inicialização, duplicados) ganha um filtro, já com o foco: é só
+        # digitar parte do nome.
+        if (@($plan.Options).Count -gt 10) {
+            $promptFilterRow.Visibility = "Visible"
+            $promptFilter.Text = ""
+            Update-GuiPromptFilter
+        }
+    }
+    else {
+        # Opções com descrição (ou muitas opções) viram linhas; as de sair (Cancelar, Voltar) ficam como botões embaixo.
+        $answers = @($plan.Buttons | Where-Object { -not $_.Exit })
+        $asRows = ($answers.Count -gt 3) -or (@($answers | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.Description) }).Count -gt 0)
+
+        $firstControl = $null
+
+        foreach ($definition in $plan.Buttons) {
+            $tag = @{ Answer = $definition.Answer; Index = $definition.Index; Role = "answer" }
+
+            # Com a caixa de texto, o botão principal é o Enviar: nenhum outro fica destacado ao lado dele.
+            $accent = ([bool]$definition.Accent -and -not $plan.ShowText)
+
+            if ($asRows -and -not $definition.Exit) {
+                $control = New-GuiPromptOption -Text $definition.Text -Description $definition.Description -Accent $accent -Danger ([bool](Get-WinForgeJsonValue -Object $definition -Name "Danger" -Default $false)) -Tag $tag
+            }
+            else {
+                $control = New-GuiPromptButton -Text $definition.Text -Description $definition.Description -Accent $accent -Exit ([bool]$definition.Exit) -Danger ([bool](Get-WinForgeJsonValue -Object $definition -Name "Danger" -Default $false)) -Tag $tag
+            }
+
+            if ($null -eq $firstControl) { $firstControl = $control }
+            if ($hasDefault -and $null -eq $focusTarget -and [string]$definition.Answer -ieq [string]$Prompt.DefaultKey) { $focusTarget = $control }
+            if ($null -eq $safeTarget -and ([bool]$definition.Exit -or [string]$definition.Answer -eq "N")) { $safeTarget = $control }
+
+            $control.Add_Click({
+                param ($sender, $eventArgs)
+                Submit-GuiPrompt -Answer ([string]$sender.Tag.Answer) -Index ([int]$sender.Tag.Index)
+            })
+
+            if ($asRows -and -not $definition.Exit) {
+                [void]$promptOptions.Children.Add($control)
+            }
+            else {
+                [void]$promptButtons.Children.Add($control)
+            }
+        }
+
+        if ($promptOptions.Children.Count -gt 0) {
+            $promptOptionsScroll.Visibility = "Visible"
+            $firstControl = $promptOptions.Children[0]
+        }
+
+        if ($null -eq $focusTarget) { $focusTarget = $safeTarget }
+        if ($null -eq $focusTarget) { $focusTarget = $firstControl }
+
+        if ($plan.ShowText) {
+            # A resposta padrão (o "ENTER = 30" do console) já vem escrita e selecionada: Enter aceita, digitar troca.
+            $promptTextRow.Visibility = "Visible"
+            $promptInput.Text = [string]$plan.DefaultText
+            $promptInput.SelectAll()
+        }
+    }
+
+    if ($promptButtons.Children.Count -eq 0) {
+        $promptButtons.Visibility = "Collapsed"
+    }
+    else {
+        $promptButtons.Visibility = "Visible"
+    }
+
+    $script:ShownPrompt = $Prompt
+    $promptBar.Visibility = "Visible"
+    Set-GuiPromptState -Shown $true
+
+    # Sim/Não, "pressione Enter" e texto livre costumam falar do que acabou de aparecer na saída: sem nenhuma linha do
+    # resumo dentro da pergunta, os detalhes técnicos se abrem para a pessoa ver do que se trata. Listas de escolha e de
+    # marcação já dizem tudo nelas mesmas.
+    if ($plan.Kind -ne "choice" -and $plan.Kind -ne "multi" -and $promptContext.Children.Count -eq 0) {
+        Set-GuiDetailsOpen -Open $true
+    }
+
+    # A pergunta inteira tem de caber na janela; e o leitor de tela lê a pergunta assim que ela aparece. A conta é
+    # refeita um instante depois, com a tela já desenhada (a lista inteira medida).
+    Update-GuiPromptFit
+    Request-GuiPromptFit
+    Send-GuiAnnouncement -Element $promptLabel
+
+    # Quem está digitando na busca continua lá: as teclas seguintes (e o Enter) não vão parar na resposta da pergunta.
+    if ($searchBox.IsKeyboardFocusWithin) { return }
+
+    if ($plan.ShowText) {
+        [void]$promptInput.Focus()
+    }
+    elseif ($promptFilterRow.Visibility -eq "Visible") {
+        [void]$promptFilter.Focus()
+    }
+    elseif ($null -ne $focusTarget) {
+        [void]$focusTarget.Focus()
+    }
+}
+
+# --- Execução de ações ---------------------------------------------------------------------------------
+# A barra lateral continua livre durante uma ação: a pessoa pode olhar outras páginas (Diagnóstico enquanto o SFC
+# roda, por exemplo) e a faixa no alto da página mostra o andamento e leva de volta à execução.
+
+function Get-GuiRunElapsed {
+    $session = $script:GuiSession
+
+    if ($null -eq $session -or $null -eq $session.StartedAt) { return [TimeSpan]::Zero }
+
+    $end = $session.EndedAt
+    if ($null -eq $end) { $end = Get-Date }
+
+    return ($end - $session.StartedAt)
+}
+
+function Show-GuiRunView {
+    # Mostra a tela de execução (saída, andamento, perguntas) no lugar da página aberta. Uma chave que mudava na própria
+    # linha passa a ser uma ação como as outras (a pergunta dela, o resultado com algo a ler).
+    $script:InPlaceRun = $null
+    $pagesView.Visibility = "Collapsed"
+    $runView.Visibility = "Visible"
+    $script:RunUnseen = $false
+    Update-GuiRunStrip
+    Set-GuiSelectedNav -Id $script:RunPage
+}
+
+function Update-GuiRunStrip {
+    # A faixa no alto das páginas: mostra a ação em andamento (ou o resultado que ainda não foi visto). A chave que muda na
+    # própria linha não ganha a faixa enquanto a página dela está aberta: a linha diz "Alterando…".
+    $showStrip = ($script:Running -or $script:RunUnseen) -and ($runView.Visibility -ne "Visible") -and -not (Test-GuiInPlaceHere)
+
+    if (-not $showStrip) {
+        $runStrip.Visibility = "Collapsed"
+        return
+    }
+
+    $runStrip.Visibility = "Visible"
+    $runStripTitle.Text = $runTitle.Text
+
+    if ($script:Running) {
+        $runStripDot.Fill = New-GuiBrush $script:Theme.Accent
+        $text = (Get-WinForgeText 'Em execução · {0}' "$(Format-WinForgeClock -Span (Get-GuiRunElapsed))")
+
+        # A etapa do Otimizar diz mais do que a ferramenta da vez ("Etapa 9 de 22: Reparar o Windows").
+        if ($script:RunStepSeen -and -not [string]::IsNullOrWhiteSpace($runStepText.Text)) {
+            $text += " · $($runStepText.Text)"
+        }
+        elseif (-not [string]::IsNullOrWhiteSpace($progressText.Text)) {
+            $text += " · $($progressText.Text)"
+        }
+        elseif (-not [string]::IsNullOrWhiteSpace($runStepText.Text) -and $runStepText.Text -ne (Get-WinForgeText 'Em andamento')) {
+            $text += " · $($runStepText.Text)"
+        }
+
+        if ($null -ne $script:ShownPrompt) {
+            $text = (Get-WinForgeText 'Esperando a sua resposta')
+            $runStripDot.Fill = New-GuiBrush $script:Theme.Warn
+        }
+
+        $runStripText.Text = $text
+        $runStripStop.Visibility = "Visible"
+        $runStripDismiss.Visibility = "Collapsed"
+        $runStripView.Content = (Get-WinForgeText 'Ver')
+        Set-GuiAutomationName -Element $runStripView -Name (Get-WinForgeText 'Ver a ação em andamento: {0}' "$($runTitle.Text)")
+    }
+    else {
+        $view = $script:LastRunView
+        $colors = $script:LevelColors[[string]$view.Level]
+        $runStripDot.Fill = New-GuiBrush $colors.Dot
+        $runStripText.Text = "$($view.StatusText) · $($view.ElapsedText)"
+        $runStripStop.Visibility = "Collapsed"
+        $runStripDismiss.Visibility = "Visible"
+        $runStripView.Content = (Get-WinForgeText 'Ver resultado')
+        Set-GuiAutomationName -Element $runStripView -Name (Get-WinForgeText 'Ver o resultado: {0}' "$($runTitle.Text)")
+    }
+}
+
+function Set-GuiResultView {
+    # O resultado no alto da execução: ícone e cor do desfecho, título e a frase do que aconteceu. Telas que só mostram
+    # informações não têm resultado: o resumo vira o conteúdo da tela quando diz tudo (SummaryExpanded); senão some e
+    # ficam os detalhes.
+    param ([Parameter(Mandatory)]$View)
+
+    $colors = $script:LevelColors[[string]$View.Level]
+
+    Set-GuiRunStatus -Text $View.StatusText -DotColor $colors.Dot
+    $runElapsed.Text = "· $($View.ElapsedText)"
+
+    # O leitor de tela lê o desfecho inteiro quando a ação termina (Complete-GuiRun pede a leitura).
+    Set-GuiAutomationName -Element $runStatus -Name ("$($View.StatusText). $($View.ResultText)".Trim())
+
+    # O próximo passo que o resultado pede (abrir a Segurança do Windows com ameaças pendentes) é o botão de destaque da
+    # tela; o Voltar fica discreto (um destaque só por tela).
+    $next = [string](Get-WinForgeJsonValue -Object $View -Name "Next" -Default "")
+    $hasNext = ($View.ShowBanner -and -not [string]::IsNullOrWhiteSpace($next))
+    $resultAction.Visibility = $(if ($hasNext) { "Visible" } else { "Collapsed" })
+    $resultAction.Tag = $(if ($hasNext) { $next } else { $null })
+    $backButton.Style = $window.FindResource($(if ($hasNext) { "PillButton" } else { "PrimaryButton" }))
+
+    if ($hasNext) {
+        $label = [string](Get-WinForgeJsonValue -Object $View -Name "NextLabel" -Default "")
+
+        if ([string]::IsNullOrWhiteSpace($label)) {
+            $item = Get-WinForgeNavItem -Id $next
+            $label = $(if ($null -ne $item) { [string]$item.Label } else { (Get-WinForgeText 'Abrir') })
+        }
+
+        $resultAction.Content = $label
+    }
+
+    if ($View.ShowBanner) {
+        # A faixa entra uma vez, quando aparece (só ela: o resumo que já estava aberto embaixo não pisca); refeita no
+        # lugar (troca de tema), ela não se mexe.
+        if ($resultBanner.Visibility -ne "Visible") { Start-GuiEntrance -Element $resultBanner -Offset 6 -Milliseconds 200 }
+
+        $resultIcon.Background = New-GuiBrush $colors.Back
+        $resultIcon.Child = New-GuiIcon -Name ([string]$colors.Icon) -Size 26 -Color $colors.Dot
+        $resultBannerTitle.Text = $View.BannerTitle
+        $resultBannerText.Text = $(if (-not [string]::IsNullOrWhiteSpace([string]$View.ResultText)) { [string]$View.ResultText } else { [string]$View.BannerText })
+        $resultBanner.Visibility = "Visible"
+        $runHero.Visibility = "Visible"
+        $activitySeparator.Visibility = "Visible"
+
+        # A faixa já diz tudo (nada encontrado na verificação de vírus): o resumo só a repetiria, e os detalhes técnicos
+        # continuam à mão.
+        if ([bool](Get-WinForgeJsonValue -Object $View -Name "HideSummary" -Default $false)) {
+            $activityPanel.Visibility = "Collapsed"
+        }
+    }
+    else {
+        # Sem nada acima do resumo, a linha que o separa do resultado sobraria no alto do cartão.
+        $resultBanner.Visibility = "Collapsed"
+        $runHero.Visibility = $(if ($script:SummaryExpanded) { "Visible" } else { "Collapsed" })
+        $activitySeparator.Visibility = "Collapsed"
+    }
+}
+
+function Invoke-GuiNextStep {
+    # Um próximo passo (o botão da faixa de resultado, o de um ponto da nota de saúde): um item da navegação (outra ação
+    # ou página) ou um atalho do Windows (Shortcuts.psm1), aberto com o título dado.
+    param (
+        [AllowEmptyString()][string]$Next,
+        [string]$Title = ""
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Next)) { return }
+
+    $item = Get-WinForgeNavItem -Id $Next
+
+    if ($null -ne $item) {
+        Invoke-GuiNavItem -Item $item
+        return
+    }
+
+    Open-GuiShortcut -Name $Next -Title $Title
+}
+
+function Invoke-GuiResultAction {
+    # O botão do próximo passo na faixa de resultado.
+    Invoke-GuiNextStep -Next ([string]$resultAction.Tag) -Title ([string]$resultAction.Content)
+}
+
+function Complete-GuiRun {
+    param (
+        [string]$Status,
+        $Outcome = $null
+    )
+
+    $script:Timer.Stop()
+    $script:Running = $false
+    $script:ShownPrompt = $null
+    $promptBar.Visibility = "Collapsed"
+    Restore-GuiAroundPrompt
+    $progressPanel.Visibility = "Collapsed"
+    $stopButton.Visibility = "Collapsed"
+    $backButton.Visibility = "Visible"
+    # Um ajuste é liga/desliga: "Executar de novo" o desfaria sem perguntar. Para ele, a volta é pela lista de ajustes. O
+    # Otimizar começa pela escolha do nível e pergunta tudo de novo: o botão do lado do resultado seria só ruído.
+    $isTweak = ($script:LastAction -is [hashtable] -and -not [string]::IsNullOrEmpty([string]$script:LastAction["FocusTweak"]))
+    $isLong = ($script:LastAction -is [hashtable] -and [string]$script:LastAction["Command"] -eq "Invoke-WinForgeRecommendedMaintenance")
+    Set-GuiTaskbarProgress -State None
+
+    # A ação pode ter mudado o PC (espaço livre, última manutenção...): a próxima leitura do Início não usa a guardada.
+    Clear-GuiHomeCache
+
+    # O desfecho vem da própria ação (OK, ressalvas, falha); sem ele, só se sabe que o PowerShell terminou.
+    $view = Get-WinForgeRunView -Status $Status -Outcome $Outcome -Elapsed (Get-GuiRunElapsed)
+    $script:LastRunView = $view
+
+    # A chave que mudou na própria linha (a tela de execução não abriu): sem nada a ler além do novo estado, a linha mostra
+    # como o recurso ficou, e a janela fica na página.
+    $inPlace = $script:InPlaceRun
+    $script:InPlaceRun = $null
+    $quietDone = ($null -ne $inPlace -and $runView.Visibility -ne "Visible" -and (Test-GuiQuietOutcome -Status $Status -Outcome $Outcome))
+
+    # Com um próximo passo na faixa (ameaças que pedem ação), rodar de novo não resolve nada: o botão sairia do lugar dele.
+    $hasNext = -not [string]::IsNullOrWhiteSpace([string](Get-WinForgeJsonValue -Object $view -Name "Next" -Default ""))
+    $hideSummary = [bool](Get-WinForgeJsonValue -Object $view -Name "HideSummary" -Default $false)
+    # "Nada a fazer" (outro antivírus no lugar, nada para limpar) também não muda rodando de novo; "Cancelado" muda.
+    $nothing = ($null -ne $Outcome -and [string]$Outcome.Kind -eq "Skipped" -and -not (Test-WinForgeCanceledText -Text ([string]$Outcome.Detail)) -and -not (Test-WinForgeRestartingText -Text ([string]$Outcome.Detail)))
+    # Os históricos, só de ver (sem veredito), mostrariam a mesma coisa de novo.
+    $viewOnly = (-not $view.ShowBanner -and $script:LastAction -is [hashtable] -and [string]$script:LastAction["Command"] -in @("Show-WinForgeMaintenanceHistory", "Show-WinForgeChangeHistory"))
+    $rerunButton.Visibility = $(if ($null -ne $script:LastAction -and -not $isTweak -and -not $isLong -and -not $hasNext -and -not $nothing -and -not $viewOnly) { "Visible" } else { "Collapsed" })
+
+    # Uma tela que só mostra informações não tem veredito. Quando o resumo diz tudo o que ela escreveu (dados "rótulo :
+    # valor", mensagens e seções, como as do Diagnóstico), ele é o conteúdo: aparece com toda a altura e os detalhes
+    # técnicos ficam fechados, à mão. Com saída que o resumo não mostra (tabelas, texto de programas), ou quando a ação
+    # quebrou, os detalhes se abrem: o conteúdo, ou o motivo, está lá. Com a faixa de resultado, o resumo também usa a
+    # altura que sobra (o resumo do Otimizar tem uma linha por etapa), em vez de deixar a janela grande vazia embaixo.
+    $script:SummaryExpanded = ($Status -ne "Failed" -and -not $hideSummary -and (($view.ShowBanner -and $script:ActivityEntries.Count -gt 0) -or (-not $view.ShowBanner -and (Test-GuiSummaryIsContent))))
+    Set-GuiResultView -View $view
+
+    if ($Status -eq "Failed" -or (-not $view.ShowBanner -and -not $script:SummaryExpanded)) {
+        Set-GuiDetailsOpen -Open $true
+    }
+    else {
+        Update-GuiSummaryHeight -Refresh
+
+        # Com o resumo de etapas (o "Resumo" do fim do Otimizar), a tela abre nele, e não no fim da lista: é lá que está a
+        # etapa que o botão da faixa resolve. Com um próximo passo na faixa de outra ação (as ameaças que pedem ação), abre
+        # na última seção, a da lista: numa janela baixa, o fim dela deixaria a primeira ameaça cortada.
+        if ($view.ShowBanner) { Show-GuiSummarySection -Title $(if ($hasNext -and -not $isLong) { "" } else { (Get-WinForgeText 'Resumo') }) }
+    }
+
+    if ($null -ne $inPlace -and -not $quietDone -and $script:CurrentPage -eq $inPlace.Page -and $pagesView.Visibility -eq "Visible") {
+        # A chave terminou com algo a ler (ficou como estava, falhou, pede reinício): o resultado abre, como nas outras ações.
+        Show-GuiRunView
+    }
+
+    # Se a pessoa estava em outra página, o resultado fica na faixa até ela ver; se a janela não está em primeiro
+    # plano, o botão pisca na barra de tarefas e mostra a cor do resultado. A chave que terminou na linha não tem o que ver.
+    $script:RunUnseen = ($runView.Visibility -ne "Visible" -and -not $quietDone)
+    Update-GuiRunStrip
+
+    if (-not $window.IsActive -and $view.Notify -and -not $quietDone) {
+        Set-GuiTaskbarProgress -State $view.Taskbar -Value 1
+        Set-GuiTaskbarFlash -On $true
+    }
+
+    if ($quietDone) {
+        # A linha mostra o estado lido de novo; o leitor de tela ouve como o recurso ficou. O Modo escuro troca o tema da
+        # janela (com a aparência Automática), e a página é refeita com o estado novo: aí o foco e o aviso vão para a linha
+        # nova, quando a lista fica pronta.
+        if ($script:CurrentPage -eq $inPlace.Page) {
+            $themed = $false
+            try { $themed = [bool](Update-GuiTheme) } catch { Write-Verbose "Tema: $($_.Exception.Message)" }
+
+            if ($themed) {
+                $script:TweakRefocus = @{ Id = [string]$inPlace.Id; Page = [string]$inPlace.Page; Refocus = [bool]$inPlace.HadFocus }
+            }
+            else {
+                try { Update-GuiTweakRow -Id ([string]$inPlace.Id) -Refocus ([bool]$inPlace.HadFocus) } catch { Write-Verbose "Linha do ajuste: $($_.Exception.Message)" }
+            }
+        }
+    }
+    else {
+        Send-GuiAnnouncement -Element $runStatus
+    }
+
+    if ($runView.Visibility -eq "Visible") {
+        # O foco vai para o botão de destaque: o do próximo passo, quando há um, senão o Voltar.
+        if ($hasNext) { [void]$resultAction.Focus() } else { [void]$backButton.Focus() }
+    }
+    elseif ($script:CurrentPage -eq "home") {
+        # Os cartões do Início (última manutenção, espaço livre...) mudaram com a ação: lê de novo, no lugar.
+        Request-GuiHomeRefresh -Force
+    }
+
+    # Uma ação pode ter trocado o tema do Windows (o ajuste Modo escuro): com "Automático", a janela acompanha já.
+    try { [void](Update-GuiTheme) } catch { Write-Verbose "Tema: $($_.Exception.Message)" }
+
+    # A atualização com um clique: o instalador da versão nova espera esta janela fechar para trocar os arquivos. Um
+    # instante para a faixa "Instalando a..." aparecer antes.
+    if ((Get-WinForgeAppExitRequest) -eq "update") { $script:UpdateExitTimer.Start() }
+}
+
+function Show-GuiUpdateResult {
+    # Aberta pelo instalador depois de uma atualização: diz como ela terminou, uma vez.
+    $update = $null
+
+    try { $update = Read-WinForgeUpdateResult } catch { $update = $null }
+
+    if ($null -eq $update) { return }
+
+    $message = Get-WinForgeUpdateResultText -Result $update
+    [void](Show-GuiMessage -Icon $(if ($message.Ok) { "Information" } else { "Warning" }) -Title $message.Title -Text $message.Text)
+}
+
+function Update-GuiRunView {
+    try {
+        if ($null -eq $script:GuiSession) { return }
+
+        $atBottom = (($outputBox.VerticalOffset + $outputBox.ViewportHeight) -ge ($outputBox.ExtentHeight - 24))
+        $update = Read-WinForgeGuiUpdate -Session $script:GuiSession
+
+        foreach ($item in $update.Items) {
+            $script:OutputBacklog.Enqueue($item)
+        }
+
+        # Desenhar a saída custa caro (o resumo classifica cada linha): cada volta do relógio desenha o que couber em
+        # alguns milésimos e deixa o resto para a próxima, e a janela continua respondendo durante uma saída enorme.
+        $shown = 0
+        $watch = [System.Diagnostics.Stopwatch]::StartNew()
+
+        while ($script:OutputBacklog.Count -gt 0 -and ($shown -lt $script:OutputMinItems -or $watch.ElapsedMilliseconds -lt $script:OutputBudgetMs)) {
+            $item = $script:OutputBacklog.Dequeue()
+
+            # Uma linha que a janela não consegue desenhar fica de fora da tela (o log da sessão tem todas): ela não pode
+            # interromper uma ação de uma hora no meio do DISM.
+            try {
+                Add-GuiOutputItem -Item $item
+            }
+            catch {
+                Write-Verbose "Linha da saída: $($_.Exception.Message)"
+                $script:CurrentRuns = New-Object System.Collections.ArrayList
+                $script:CurrentText = ""
+            }
+
+            $shown++
+        }
+
+        if ($shown -gt 0 -and $atBottom) {
+            $outputBox.ScrollToEnd()
+        }
+
+        # A ação só termina na tela quando tudo o que ela escreveu já foi desenhado.
+        $backlogEmpty = ($script:OutputBacklog.Count -eq 0)
+
+        if ($update.Status -eq "Running") {
+            $runElapsed.Text = "· $(Format-WinForgeClock -Span (Get-GuiRunElapsed))"
+        }
+
+        if ($update.ProgressVersion -ne $script:ProgressVersionShown) {
+            $script:ProgressVersionShown = $update.ProgressVersion
+            $info = $update.Progress
+
+            if ($null -ne $info -and -not $info.Completed) {
+                # A porcentagem da ferramenta vai no texto (a barra pode ser a do Otimizar inteiro), salvo quando ela já diz.
+                $percentText = $(if ($info.Percent -ge 0 -and "$($info.Activity) $($info.Status)" -notmatch '[0-9]\s*%') { "$([int][Math]::Min(100, $info.Percent))%" } else { "" })
+                $progressText.Text = (@($info.Activity, $info.Status, $percentText) | Where-Object { $_ }) -join " · "
+
+                # Uma ação que ainda não escreveu nenhum título (o Verificar o PC lendo o PC, o ponto de restauração sendo
+                # criado) mostra o que está fazendo em destaque, em vez de "Em andamento".
+                if ($runStepText.Text -eq (Get-WinForgeText 'Em andamento') -and -not [string]::IsNullOrWhiteSpace([string]$info.Activity)) { Set-GuiRunStep -Text ([string]$info.Activity) }
+
+                # Com etapas numeradas, a barra é a da execução inteira, e a porcentagem da ferramenta fica no texto. Sem
+                # porcentagem (a verificação de vírus, o Windows Update procurando), a faixa corre por cima da barra: parada,
+                # ela pareceria travada por minutos.
+                $fraction = $(if ($info.Percent -ge 0) { [Math]::Min([double]100, [double]$info.Percent) / 100 } else { 0.0 })
+                $overall = Update-GuiOverallProgress -Fraction $fraction
+                $runProgress.Tag = $(if ($overall -and $info.Percent -lt 0) { "busy" } else { $null })
+
+                if (-not $overall) {
+                    if ($info.Percent -ge 0) {
+                        $runProgress.IsIndeterminate = $false
+                        $runProgress.Value = [Math]::Min([double]100, [double]$info.Percent)
+                        Set-GuiTaskbarProgress -State Normal -Value ($runProgress.Value / 100)
+                    }
+                    else {
+                        $runProgress.IsIndeterminate = $true
+                        Set-GuiTaskbarProgress -State Indeterminate
+                    }
+                }
+            }
+            else {
+                $progressText.Text = ""
+                $runProgress.Tag = $null
+
+                if (-not (Update-GuiOverallProgress -Fraction 0.0)) {
+                    $runProgress.IsIndeterminate = $true
+                    Set-GuiTaskbarProgress -State Indeterminate
+                }
+            }
+        }
+
+        # A pergunta espera o texto que veio antes dela (a explicação do que vai ser perguntado) aparecer na tela.
+        if ($backlogEmpty -and $null -ne $update.Prompt -and $null -eq $script:ShownPrompt -and -not $update.Prompt.Done.WaitOne(0)) {
+            # Uma pergunta é a ação esperando pela pessoa: traz a execução de volta e avisa na barra de tarefas.
+            if ($runView.Visibility -ne "Visible") {
+                Show-GuiRunView
+
+                if (-not $window.IsActive) { Set-GuiTaskbarFlash -On $true }
+            }
+
+            Show-GuiPromptBar -Prompt $update.Prompt
+        }
+
+        if ($update.Status -ne "Running" -and $backlogEmpty) {
+            Complete-GuiRun -Status $update.Status -Outcome $update.Outcome
+        }
+        else {
+            Update-GuiRunStrip
+        }
+    }
+    catch {
+        $failure = $_.Exception.Message
+        $elapsed = Get-GuiRunElapsed
+
+        # Sem a saída na tela não há como acompanhar a ação: interrompe-a em vez de deixá-la rodando escondida. A sessão
+        # é descartada (a próxima ação abre outra): parada assim, ela ficaria marcada como "em execução" para sempre e
+        # recusaria qualquer ação nova até a janela ser reaberta.
+        try { Stop-WinForgeGuiCommand -Session $script:GuiSession } catch { }
+        try { Close-WinForgeGuiSession -Session $script:GuiSession } catch { }
+        $script:GuiSession = $null
+        $script:OutputBacklog.Clear()
+
+        $script:Timer.Stop()
+        $script:Running = $false
+        $script:ShownPrompt = $null
+        $promptBar.Visibility = "Collapsed"
+        try { Restore-GuiAroundPrompt } catch { Write-Verbose "Pergunta: $($_.Exception.Message)" }
+        $progressPanel.Visibility = "Collapsed"
+        $stopButton.Visibility = "Collapsed"
+        $backButton.Visibility = "Visible"
+        $runStrip.Visibility = "Collapsed"
+        Set-GuiTaskbarProgress -State None
+
+        # O resultado aparece como o de uma ação interrompida (com os detalhes abertos), e não uma tela parada.
+        try {
+            $script:LastRunView = Get-WinForgeRunView -Status "Stopped" -Elapsed $elapsed
+            Set-GuiResultView -View $script:LastRunView
+            Set-GuiDetailsOpen -Open $true
+        }
+        catch {
+            Set-GuiRunStatus -Text (Get-WinForgeText 'Não foi concluído') -DotColor $script:Theme.Bad
+        }
+
+        [void](Show-GuiMessage -Icon Error -Title (Get-WinForgeText 'Ação interrompida') -Text (Get-WinForgeText "A janela parou de acompanhar a ação e, por segurança, ela foi interrompida.`n`nO que já foi feito continua feito. Tente de novo; se acontecer outra vez, abra Sobre o WinForge > Pasta de logs e relatórios e envie o log mais recente ao suporte.`n`nDetalhe técnico: {0}" "$failure"))
+    }
+}
+
+function Get-GuiModifierFlags {
+    # As teclas Alt, Ctrl e Shift apertadas agora (System.Windows.Input.ModifierKeys como número).
+    return [int][System.Windows.Input.Keyboard]::Modifiers
+}
+
+function Get-GuiBasePage {
+    # A página aberta de verdade. Durante uma busca, é a de onde ela começou ("search" não é uma página).
+    if ($script:CurrentPage -eq "search") { return $script:SearchBack }
+
+    return $script:CurrentPage
+}
+
+function Request-GuiAdministrator {
+    # A janela fica sem Administrador quando o aviso do Windows foi recusado ao abrir (ou o Windows não elevou). Quando uma
+    # ação exige, oferece reabrir elevada, na mesma página e já rodando a ação pedida (Action = Id da navegação). Devolve
+    # verdadeiro se a ação pode seguir agora (já é Administrador).
+    param (
+        [Parameter(Mandatory)][string]$Reason,
+        [string]$Action = ""
+    )
+
+    if ($script:IsAdmin) { return $true }
+
+    $answer = Show-GuiMessage -Buttons YesNo -Icon Question -Default Yes -Title (Get-WinForgeText 'Reabrir como Administrador?') -Text (Get-WinForgeText "{0}`n`nPara continuar, o WinForge precisa ser reaberto como Administrador, na mesma página." "$Reason") `
+        -YesText (Get-WinForgeText 'Reabrir') -YesIcon "admin" -NoText (Get-WinForgeText 'Cancelar')
+
+    if ($answer -ne "Yes") { return $false }
+
+    $page = Get-GuiBasePage
+    if ($page -notmatch '^[a-z]+$') { $page = "home" }
+
+    if (Start-GuiRelaunch -Page $page -Action $Action -Elevated -Handover) {
+        # A janela nova já foi aberta: fecha esta sem perguntar de novo.
+        $script:ForceClose = $true
+        $window.Close()
+    }
+    else {
+        [void](Show-GuiMessage -Icon Warning -Title (Get-WinForgeText 'O WinForge continua sem Administrador') -Text (Get-WinForgeText 'O Windows não concedeu a permissão. Tente de novo e aceite o aviso do Windows (Controle de Conta de Usuário).'))
+    }
+
+    return $false
+}
+
+function Update-GuiHintPosition {
+    # Move a dica para onde o cursor de um campo vazio fica (GetRectFromCharacterIndex), no mesmo contêiner da dica. Com
+    # texto, nada muda: a dica está escondida, e um texto longo rolado para o lado deslocaria a conta.
+    param (
+        [Parameter(Mandatory)]$TextBox,
+        [Parameter(Mandatory)]$Hint
+    )
+
+    if ([string]$TextBox.Text -ne "") { return }
+
+    try {
+        $caret = $TextBox.GetRectFromCharacterIndex(0)
+        if ($caret.IsEmpty -or [double]::IsNaN($caret.X) -or [double]::IsInfinity($caret.X)) { return }
+
+        $parent = [System.Windows.Media.VisualTreeHelper]::GetParent($Hint)
+        $caretX = $TextBox.TranslatePoint((New-Object System.Windows.Point ($caret.X, 0)), $parent).X
+        $hintX = $Hint.TranslatePoint((New-Object System.Windows.Point (0, 0)), $parent).X
+        $margin = $Hint.Margin
+        $left = $margin.Left + ($caretX - $hintX)
+
+        if ([Math]::Abs($left - $margin.Left) -ge 0.5 -and $left -ge 0) {
+            $Hint.Margin = New-Object System.Windows.Thickness ($left, $margin.Top, $margin.Right, $margin.Bottom)
+        }
+    }
+    catch {
+        # Sem a posição (campo ainda não desenhado), vale a margem do XAML.
+    }
+}
+
+function Wait-GuiWarmup {
+    # Uma ação pedida enquanto o host da janela ainda compila em segundo plano espera por ele (no máximo 30 segundos), em
+    # vez de compilar outro igual ao mesmo tempo.
+    $reader = $script:WarmupReader
+
+    if ($null -eq $reader) { return }
+
+    $deadline = (Get-Date).AddSeconds(30)
+
+    while ($null -ne $reader.Ps -and (Get-Date) -lt $deadline) {
+        if ($null -ne (Receive-WinForgeGuiRead -Reader $reader)) { break }
+        Start-Sleep -Milliseconds 50
+    }
+
+    Close-WinForgeGuiReader -Reader $reader
+    $script:WarmupReader = $null
+}
+
+function Start-GuiAction {
+    param (
+        [Parameter(Mandatory)][string]$Label,
+        [Parameter(Mandatory)][string]$Command,
+        [bool]$RequiresAdmin = $false,
+
+        # Só para a página de ajustes: o ajuste que a lista deve mostrar de novo ao voltar da ação.
+        [string]$FocusTweak = "",
+
+        # O item da navegação que pediu a ação: se for preciso reabrir como Administrador, a janela nova já o roda.
+        [string]$NavId = "",
+
+        # A chave de um ajuste (FocusTweak): a ação roda com a página na tela, e a linha diz "Alterando…". A tela de
+        # execução só abre se a ação perguntar algo ou terminar com algo a ler (Complete-GuiRun).
+        [switch]$InPlace
+    )
+
+    if ($script:Running) {
+        [void](Show-GuiMessage -Icon Information -Title (Get-WinForgeText 'Já existe uma ação em andamento') -Text (Get-WinForgeText "`"{0}`" ainda está rodando. Aguarde terminar ou use Parar.`n`nPara voltar a ela, use o botão Ver, na faixa no alto da página." "$($runTitle.Text)"))
+        return
+    }
+
+    if ($RequiresAdmin -and -not (Request-GuiAdministrator -Reason (Get-WinForgeText 'A ação ''{0}'' precisa de permissão de Administrador.' "$Label") -Action $NavId)) {
+        return
+    }
+
+    try {
+        if ($null -eq $script:GuiSession) {
+            Wait-GuiWarmup
+            $script:GuiSession = New-WinForgeGuiSession -ModuleRoot $moduleRoot -Modules $script:ActionModules
+        }
+
+        Reset-GuiOutput
+        Reset-GuiActivity
+        $script:OutputBacklog.Clear()
+        $script:LastAction = @{ Label = $Label; Command = $Command; RequiresAdmin = $RequiresAdmin; FocusTweak = $FocusTweak }
+        $script:InPlaceRun = $null
+        $script:RunPage = $script:CurrentPage
+        $script:RunUnseen = $false
+        $script:LastRunView = $null
+        $runTitle.Text = $Label
+        try { $runStatus.ClearValue([System.Windows.Automation.AutomationProperties]::NameProperty) } catch { Write-Verbose "Leitor de tela: $($_.Exception.Message)" }
+        Set-GuiRunStatus -Text (Get-WinForgeText 'Em execução') -DotColor $script:Theme.Accent
+        $runElapsed.Text = "· 00:00"
+        Set-GuiRunStep -Text (Get-WinForgeText 'Em andamento')
+        $progressText.Text = ""
+        $runProgress.IsIndeterminate = $true
+        $runProgress.Tag = $null
+        $runProgress.Visibility = "Visible"
+        $progressPanel.Visibility = "Visible"
+        $resultBanner.Visibility = "Collapsed"
+        $runHero.Visibility = "Visible"
+        $stopButton.Visibility = "Visible"
+        $backButton.Visibility = "Collapsed"
+        $rerunButton.Visibility = "Collapsed"
+        $promptBar.Visibility = "Collapsed"
+        Set-GuiDetailsOpen -Open $false
+        $copyButton.Content = (Get-WinForgeText 'Copiar')
+        $saveButton.Content = (Get-WinForgeText 'Salvar')
+        $script:ShownPrompt = $null
+        $script:ProgressVersionShown = -1
+        Set-GuiTaskbarFlash -On $false
+
+        if ($InPlace -and -not [string]::IsNullOrEmpty($FocusTweak) -and $script:TweakRows.ContainsKey($FocusTweak)) {
+            # A página fica: a linha diz que está mudando, e a faixa do alto não aparece enquanto ela está na tela.
+            $script:InPlaceRun = @{ Id = $FocusTweak; Page = $script:CurrentPage; HadFocus = (Set-GuiTweakRowBusy -Id $FocusTweak) }
+            $runStrip.Visibility = "Collapsed"
+        }
+        else {
+            $pagesView.Visibility = "Collapsed"
+            $runView.Visibility = "Visible"
+            $runStrip.Visibility = "Collapsed"
+            $window.UpdateLayout()
+
+            # O foco do teclado sai da caixa de busca (ou do cartão clicado, que sumiu): um Enter a mais não abre a ação de novo.
+            [void]$runView.Focus()
+        }
+
+        $started = Start-WinForgeGuiCommand -Session $script:GuiSession -Command $Command -Columns (Get-GuiOutputColumns)
+
+        if (-not $started) { throw (Get-WinForgeText 'Já existe uma ação em execução.') }
+
+        $script:Running = $true
+        Set-GuiTaskbarProgress -State Indeterminate
+        $script:Timer.Start()
+    }
+    catch {
+        # A linha que dizia "Alterando…" volta ao estado lido.
+        if ($null -ne $script:InPlaceRun) {
+            $id = [string]$script:InPlaceRun.Id
+            $script:InPlaceRun = $null
+            try { Update-GuiTweakRow -Id $id } catch { Write-Verbose "Linha do ajuste: $($_.Exception.Message)" }
+        }
+
+        $pagesView.Visibility = "Visible"
+        $runView.Visibility = "Collapsed"
+        Set-GuiTaskbarProgress -State None
+        [void](Show-GuiMessage -Icon Error -Title (Get-WinForgeText "`"{0}`" não começou" "$Label") -Text (Get-WinForgeText "Tente de novo. Se continuar, feche e abra o WinForge.`n`nDetalhe técnico: {0}" "$(ConvertTo-WinForgeReadableError -Text $_.Exception.Message)"))
+    }
+}
+
 
 function Test-GuiInPlaceHere {
     # Se uma chave está mudando na própria linha e a página dela está na tela.
@@ -1857,7 +3698,7 @@ function New-GuiHeroCard {
     $tile.Height = 48
     $tile.CornerRadius = New-Object System.Windows.CornerRadius 8
     $tile.Background = New-GuiBrush $script:Theme.Accent
-    $tile.Margin = New-Object System.Windows.Thickness (0, 0, 18, 0)
+    $tile.Margin = New-Object System.Windows.Thickness (0, 0, 20, 0)
     $tile.VerticalAlignment = "Center"
     $tile.Child = New-GuiIcon -Name (Get-WinForgeIconName -Id ([string]$Item.Id)) -Size 24 -Color $script:Theme.OnAccent
     Set-GuiDock -Element $tile -Side "Left"
@@ -1921,7 +3762,7 @@ function New-GuiHeroCard {
 
     if ($verb) {
         # Um painel (o clique é no botão), na largura toda da página, no fundo do cartão da nota de saúde.
-        $card = New-GuiPanelBorder -Background $script:Theme.Hero -Padding (New-Object System.Windows.Thickness (20, 18, 20, 18)) -Content $row
+        $card = New-GuiPanelBorder -Background $script:Theme.Hero -Padding (New-Object System.Windows.Thickness (20, 20, 20, 20)) -Content $row
         $card.Margin = New-Object System.Windows.Thickness (0, 0, 12, 4)
         if ($tip.Count -gt 0) { $texts.ToolTip = ($tip -join "`n") }
         return $card
@@ -1936,7 +3777,7 @@ function New-GuiHeroCard {
     $button.Width = [double]::NaN
     $button.HorizontalAlignment = "Stretch"
     $button.Margin = New-Object System.Windows.Thickness (0, 0, 12, 4)
-    $button.Padding = New-Object System.Windows.Thickness (20, 18, 20, 18)
+    $button.Padding = New-Object System.Windows.Thickness (20, 20, 20, 20)
     $button.VerticalContentAlignment = "Center"
     $button.Content = $row
 
@@ -2044,7 +3885,7 @@ function New-GuiSetupCard {
 
     [void]$row.Children.Add($texts)
 
-    $card = New-GuiPanelBorder -Padding (New-Object System.Windows.Thickness (20, 14, 16, 14)) -Content $row
+    $card = New-GuiPanelBorder -Padding (New-Object System.Windows.Thickness (20, 16, 16, 16)) -Content $row
     $card.Margin = New-Object System.Windows.Thickness (0, 32, 12, 0)
     $card.ToolTip = (@($steps | ForEach-Object { "$(if ($_.Done) { '✓' } else { '•' }) $($_.Label): $($_.Description)" }) -join "`n")
     Set-GuiAutomationName -Element $card -Name "$(Get-WinForgeText 'Configuração inicial'): $($next.Label). $progress"
@@ -2131,7 +3972,7 @@ function New-GuiHomeCard {
 
     $head = New-Object System.Windows.Controls.DockPanel
     $icon = New-GuiIcon -Name (Get-WinForgeIconName -Id "fact.$Id") -Size 18 -Color $script:Theme.Muted
-    $icon.Margin = New-Object System.Windows.Thickness (0, 0, 10, 0)
+    $icon.Margin = New-Object System.Windows.Thickness (0, 0, 12, 0)
     Set-GuiDock -Element $icon -Side "Left"
     [void]$head.Children.Add($icon)
 
@@ -2154,7 +3995,7 @@ function New-GuiHomeCard {
     [void]$head.Children.Add($name)
     [void]$stack.Children.Add($head)
 
-    $skeleton = New-GuiHomeSkeleton -Width 120 -Height 22 -Margin (New-Object System.Windows.Thickness (0, 18, 0, 8))
+    $skeleton = New-GuiHomeSkeleton -Width 120 -Height 22 -Margin (New-Object System.Windows.Thickness (0, 20, 0, 8))
     [void]$stack.Children.Add($skeleton)
 
     $value = New-GuiText -Text "" -Size $script:Type.Title -Display
@@ -2190,7 +4031,7 @@ function New-GuiHomeCard {
         # A barra de uso: duas colunas proporcionais (o usado e o livre), sem medir a largura na tela.
         $track = New-Object System.Windows.Controls.Grid
         $track.Height = [Math]::Max(4, [Math]::Round(6 * [Math]::Sqrt($script:TextScale)))
-        $track.Margin = New-Object System.Windows.Thickness (0, 14, 0, 0)
+        $track.Margin = New-Object System.Windows.Thickness (0, 16, 0, 0)
         $track.Visibility = "Collapsed"
         $track.IsHitTestVisible = $false
 
@@ -2225,7 +4066,7 @@ function New-GuiHomeCard {
         })
     }
     else {
-        $card = New-GuiPanelBorder -Padding (New-Object System.Windows.Thickness (20, 18, 20, 18)) -Content $stack
+        $card = New-GuiPanelBorder -Padding (New-Object System.Windows.Thickness (20, 20, 20, 20)) -Content $stack
         Set-GuiAutomationName -Element $card -Name (Get-WinForgeText '{0}: lendo' "$($Label)")
     }
 
@@ -2233,7 +4074,7 @@ function New-GuiHomeCard {
     $card.Width = [double]::NaN
     $card.HorizontalAlignment = "Stretch"
     $card.Margin = New-Object System.Windows.Thickness (0, 0, 12, 12)
-    if ($card -is [System.Windows.Controls.Button]) { $card.Padding = New-Object System.Windows.Thickness (20, 18, 20, 18) }
+    if ($card -is [System.Windows.Controls.Button]) { $card.Padding = New-Object System.Windows.Thickness (20, 20, 20, 20) }
 
     return [PSCustomObject]@{
         Kind = "Card"; Id = $Id; Label = $Label; Holder = $card; Card = $card; Value = $value; ValueBox = $valueBox; Skeleton = $skeleton
@@ -2518,7 +4359,7 @@ function New-GuiValueSummary {
     if ($cells.Count -eq 0) { return $null }
 
     $heading = New-GuiSectionHeading -Text (Get-WinForgeText 'Histórico neste PC')
-    $heading.Margin = New-Object System.Windows.Thickness (0, 30, 12, 12)
+    $heading.Margin = New-Object System.Windows.Thickness (0, 32, 12, 12)
 
     $rule = New-Object System.Windows.Controls.Border
     $rule.Height = 1
@@ -3414,7 +5255,7 @@ function New-GuiScoreBlock {
     [void]$block.Children.Add($marks)
 
     $stamp = New-GuiHomeStampBar
-    $stamp.Margin = New-Object System.Windows.Thickness (0, 10, 0, 0)
+    $stamp.Margin = New-Object System.Windows.Thickness (0, 12, 0, 0)
     [void]$block.Children.Add($stamp)
 
     return $block
@@ -3445,7 +5286,7 @@ function New-GuiHealthButtons {
         $tip = @(@([string]$navItem.Description, $(if ($needsAdmin) { (Get-WinForgeText 'Pede Administrador ao executar') } else { "" })) | Where-Object { -not [string]::IsNullOrEmpty($_) })
         if ($tip.Count -gt 0) { $go.ToolTip = ($tip -join "`n") }
         if ($needsAdmin) { Set-GuiAutomationName -Element $go -Name "$($navItem.Label)$(Get-WinForgeText '. Pede Administrador ao executar')" }
-        $go.Padding = New-Object System.Windows.Thickness (16, 10, 18, 10)
+        $go.Padding = New-Object System.Windows.Thickness (16, 12, 20, 12)
         $go.Margin = New-Object System.Windows.Thickness (0, 0, 12, 4)
         $go.Add_Click({
             param ($sender, $eventArgs)
@@ -3633,7 +5474,7 @@ function Update-GuiHealthCard {
     Set-GuiAutomationName -Element $headline -Name $spoken
     try { [System.Windows.Automation.AutomationProperties]::SetLiveSetting($headline, [System.Windows.Automation.AutomationLiveSetting]::Polite) } catch { Write-Verbose "Leitor de tela: $($_.Exception.Message)" }
     $headlineBox = New-GuiValueBox -Text $headline
-    $headlineBox.Margin = New-Object System.Windows.Thickness (0, 10, 0, 0)
+    $headlineBox.Margin = New-Object System.Windows.Thickness (0, 12, 0, 0)
     [void]$text.Children.Add($headlineBox)
     $script:HomeHeadline = $headline
 
@@ -3644,7 +5485,7 @@ function Update-GuiHealthCard {
     }
 
     $buttonRow = New-GuiHealthButtons -PrimaryId $primaryId
-    $buttonRow.Margin = New-Object System.Windows.Thickness (0, 22, 0, 0)
+    $buttonRow.Margin = New-Object System.Windows.Thickness (0, 24, 0, 0)
     [void]$text.Children.Add($buttonRow)
 
     [System.Windows.Controls.Grid]::SetColumn($text, 0)
@@ -3664,7 +5505,7 @@ function Update-GuiHealthCard {
         $rule = New-Object System.Windows.Controls.Border
         $rule.Height = 1
         $rule.Background = New-GuiBrush $script:Theme.Line
-        $rule.Margin = New-Object System.Windows.Thickness (0, 22, 0, 6)
+        $rule.Margin = New-Object System.Windows.Thickness (0, 24, 0, 6)
         [void]$content.Children.Add($rule)
     }
 
@@ -3967,7 +5808,7 @@ function New-GuiPageStatus {
     foreach ($entry in $lines) {
         if ($null -eq $entry.Item) {
             $plain = New-Object System.Windows.Controls.Border
-            $plain.Padding = New-Object System.Windows.Thickness (18, 17, 18, 17)
+            $plain.Padding = New-Object System.Windows.Thickness (20, 16, 20, 16)
             $plain.Child = $entry.Line
             Add-GuiRowToGroup -Group $group -Row $plain
             continue
@@ -3976,7 +5817,7 @@ function New-GuiPageStatus {
         $button = New-Object System.Windows.Controls.Button
         $button.Style = $window.FindResource("RowButton")
         $button.MinHeight = 0
-        $button.Padding = New-Object System.Windows.Thickness (18, 17, 18, 17)
+        $button.Padding = New-Object System.Windows.Thickness (20, 16, 20, 16)
         $button.Tag = $entry.Item
         $button.Content = $entry.Line
         Set-GuiAutomationName -Element $button -Name "$($entry.Spoken)$(Get-WinForgeText '. Abre: {0}' "$($entry.Item.Label)")"
@@ -4229,8 +6070,8 @@ function New-GuiTweakRow {
     param ([Parameter(Mandatory)]$Tweak)
 
     # Fundo e contorno transparentes; ganham cor quando a busca traz a pessoa até este ajuste (Set-GuiTweakRowHighlight).
-    $border = New-GuiOutlinedBorder -Radius 4 -Padding (New-Object System.Windows.Thickness (10, 11, 10, 11))
-    $border.Margin = New-Object System.Windows.Thickness (-10, 2, -10, 2)
+    $border = New-GuiOutlinedBorder -Radius 4 -Padding (New-Object System.Windows.Thickness (12, 12, 12, 12))
+    $border.Margin = New-Object System.Windows.Thickness (-12, 2, -12, 2)
     $border.Tag = [string]$Tweak.Id
 
     $grid = New-Object System.Windows.Controls.Grid
@@ -4286,7 +6127,7 @@ function New-GuiTweakRow {
     $status.Orientation = "Horizontal"
     $status.HorizontalAlignment = "Right"
     $status.VerticalAlignment = "Center"
-    $status.Margin = New-Object System.Windows.Thickness (16, 0, 14, 0)
+    $status.Margin = New-Object System.Windows.Thickness (16, 0, 16, 0)
 
     if ($needsAdmin) {
         $shield = New-GuiIcon -Name "admin" -Size 16 -Color $script:Theme.Muted
@@ -4472,13 +6313,13 @@ function New-GuiTweaksSkeleton {
     $holder.Tag = "loading"
     Set-GuiAutomationName -Element $holder -Name (Get-WinForgeText 'Lendo o estado atual dos ajustes...')
 
-    [void]$holder.Children.Add((New-GuiHomeSkeleton -Width 140 -Height 16 -Margin (New-Object System.Windows.Thickness (0, 18, 0, 10))))
+    [void]$holder.Children.Add((New-GuiHomeSkeleton -Width 140 -Height 16 -Margin (New-Object System.Windows.Thickness (0, 20, 0, 12))))
 
     $rows = New-Object System.Windows.Controls.StackPanel
 
     foreach ($width in @(240, 200, 280)) {
         $row = New-Object System.Windows.Controls.DockPanel
-        $row.Margin = New-Object System.Windows.Thickness (0, 13, 0, 13)
+        $row.Margin = New-Object System.Windows.Thickness (0, 12, 0, 12)
 
         $switch = New-GuiHomeSkeleton -Width 40 -Height 20
         $switch.VerticalAlignment = "Center"
@@ -4493,7 +6334,7 @@ function New-GuiTweaksSkeleton {
         [void]$rows.Children.Add($row)
     }
 
-    $card = New-GuiPanelBorder -Padding (New-Object System.Windows.Thickness (18, 4, 18, 4)) -Content $rows
+    $card = New-GuiPanelBorder -Padding (New-Object System.Windows.Thickness (20, 4, 20, 4)) -Content $rows
     $card.Margin = New-Object System.Windows.Thickness (0, 0, 12, 0)
     [void]$holder.Children.Add($card)
 
@@ -4507,10 +6348,10 @@ function New-GuiTweakGroup {
 
     # O mesmo título das seções das outras páginas (tamanho, cor e o nome "Seção: ..." para o leitor de tela).
     $heading = New-GuiGroupHeading -Text $Category
-    $heading.Margin = New-Object System.Windows.Thickness (0, 18, 0, 10)
+    $heading.Margin = New-Object System.Windows.Thickness (0, 20, 0, 12)
 
     $rows = New-Object System.Windows.Controls.StackPanel
-    $card = New-GuiPanelBorder -Padding (New-Object System.Windows.Thickness (18, 4, 18, 4)) -Content $rows
+    $card = New-GuiPanelBorder -Padding (New-Object System.Windows.Thickness (20, 4, 20, 4)) -Content $rows
     $card.Margin = New-Object System.Windows.Thickness (0, 0, 12, 0)
 
     return [PSCustomObject]@{ Category = $Category; Heading = $heading; Card = $card; Rows = $rows }
@@ -4578,7 +6419,7 @@ function Show-GuiMoreMenu {
     [System.Windows.Input.KeyboardNavigation]::SetTabNavigation($list, [System.Windows.Input.KeyboardNavigationMode]::Cycle)
 
     $frame = New-GuiPanelBorder -Padding (New-Object System.Windows.Thickness 4) -Content $list
-    $frame.Margin = New-Object System.Windows.Thickness (10, 2, 10, 14)
+    $frame.Margin = New-Object System.Windows.Thickness (12, 2, 12, 16)
 
     try {
         $shadow = New-Object System.Windows.Media.Effects.DropShadowEffect
@@ -4696,8 +6537,8 @@ function New-GuiTweakActionRow {
     param ([Parameter(Mandatory)]$Item)
 
     $row = New-GuiActionRow -Item $Item -NoIcon
-    $row.Margin = New-Object System.Windows.Thickness (-14, 2, -14, 2)
-    $row.Padding = New-Object System.Windows.Thickness (15, 12, 15, 12)
+    $row.Margin = New-Object System.Windows.Thickness (-16, 2, -16, 2)
+    $row.Padding = New-Object System.Windows.Thickness (16, 12, 16, 12)
     $row.MinHeight = 62
 
     return $row
@@ -4716,7 +6557,7 @@ function Show-GuiTweaksPage {
     $contentPanel.Children.Clear()
 
     $bar = New-Object System.Windows.Controls.WrapPanel
-    $bar.Margin = New-Object System.Windows.Thickness (0, 0, 0, 10)
+    $bar.Margin = New-Object System.Windows.Thickness (0, 0, 0, 12)
     $bar.Tag = "tweaks-bar"
 
     # As ações da página vêm da tabela de navegação. No alto, só o caminho recomendado (Accent) e "Mais opções" com as
@@ -4948,7 +6789,7 @@ function Update-GuiTweaksList {
 
             $toggle = New-GuiButton -Text $(if ($script:TweaksAdvancedOpen) { (Get-WinForgeText 'Ocultar ajustes avançados') } else { (Get-WinForgeText 'Mostrar ajustes avançados ({0})' "$($advancedTweaks.Count)") }) `
                 -Tag @{ Panel = $advancedPanel; Count = $advancedTweaks.Count }
-            $toggle.Margin = New-Object System.Windows.Thickness (0, 18, 0, 4)
+            $toggle.Margin = New-Object System.Windows.Thickness (0, 20, 0, 4)
             $toggle.HorizontalAlignment = "Left"
             $toggle.Add_Click({
                 param ($sender, $eventArgs)
@@ -5431,7 +7272,7 @@ function Add-GuiNavHeading {
     $heading.FontWeight = [System.Windows.FontWeights]::SemiBold
     $heading.SetResourceReference([System.Windows.Controls.TextBlock]::FontSizeProperty, "CaptionSize")
     $heading.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, "MutedBrush")
-    $heading.Margin = New-Object System.Windows.Thickness (12, 14, 0, 4)
+    $heading.Margin = New-Object System.Windows.Thickness (12, 16, 0, 4)
     Set-GuiAutomationName -Element $heading -Name (Get-WinForgeText 'Seção: {0}' "$Text")
     [void]$navPanel.Children.Add($heading)
 }
