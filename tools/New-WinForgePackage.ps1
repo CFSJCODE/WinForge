@@ -9,7 +9,7 @@
 
 .DESCRIPTION
     - Leva só os arquivos que o WinForge instala, troca e desinstala (Get-WinForgePackageFiles, do Install.psm1): os da
-      raiz (WinForge*.cmd, WinForge.*.ps1, README*.md, CHANGELOG.md e LICENSE) e as pastas modules, gui, lang e assets,
+      raiz (WinForge*.cmd, WinForge.*.ps1, README.md, CHANGELOG.md e LICENSE) e as pastas modules, gui e assets,
       dentro de uma pasta WinForge. As ferramentas, a pasta docs e os arquivos do git ficam de fora.
     - O CHANGELOG.md do zip traz as cinco versões mais recentes e o link para o histórico completo, no GitHub.
     - O SHA256SUMS.txt do zip é feito dos arquivos como eles estão no zip (com o CHANGELOG curto), e não da pasta.

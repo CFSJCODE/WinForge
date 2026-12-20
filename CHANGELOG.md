@@ -2,6 +2,15 @@
 
 O que mudou em cada versão publicada do WinForge. O detalhe de cada build está no [histórico de builds](https://github.com/guilhermehenn/winforge/blob/main/docs/historico-de-builds.md).
 
+## Fork em pt-BR — 20/12/2026
+
+Edição do fork `CFSJCODE/WinForge`: o WinForge passa a rodar só em português do Brasil.
+
+- **Só português:** inglês e espanhol saíram da janela, do menu do terminal, dos relatórios e dos documentos. O cartão **Idioma** foi retirado de **Sobre o WinForge**, e o parâmetro `-Language` do `WinForge-Console.cmd` deixou de existir.
+- **Mensagens de programas do Windows:** o que vem do `winget`, do Microsoft Defender, do DISM e do CHKDSK continua saindo no idioma do Windows, porque são esses programas que escrevem o texto.
+- **README refeito:** `README.pt-BR.md` virou `README.md`, com selos (versão, licença, Windows, PowerShell, idioma, issues, último commit), links para este fork e crédito ao projeto original.
+- **Dados de atualização de dezembro de 2026:** o catálogo passa a conferir a atualização de segurança de novembro de 2026 em cada versão com suporte, pelas páginas "Windows release information" da Microsoft. Windows 11 23H2 sai da conferência de atraso.
+
 ## 5.0.2 — 18/12/2026
 
 A 5.0.2 deixa o WinForge mais firme onde ele já estava: instalar e atualizar, a janela, o menu de texto e o Histórico de mudanças.

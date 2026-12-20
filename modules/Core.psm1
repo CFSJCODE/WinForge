@@ -697,323 +697,59 @@ function Set-WinForgeSetting {
 # Idioma da interface: português, inglês ou espanhol
 # ---------------------------------------------------------------------------
 
-# Os idiomas da interface. O português é o do código: como no gettext, o texto em português é a chave das traduções,
-# que ficam em lang\en.po e lang\es.po. Em português, nada é lido.
-$script:WinForgeLanguages = @("pt", "en", "es")
-$script:WinForgeLanguage = $null
-$script:WinForgeLanguageResolving = $false
-$script:WinForgeTextTable = $null
-$script:WinForgeTextLoading = $false
-
-
-function Get-WinForgeSystemLanguage {
-    # O idioma da interface pelo idioma de exibição do Windows: português, inglês ou espanhol; qualquer outro, inglês.
-    $code = ""
-
-    try { $code = [string][System.Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName } catch { $code = "" }
-
-    if ($code -in $script:WinForgeLanguages) { return $code }
-
-    return "en"
-}
-
-
-function Get-WinForgeLanguagePreference {
-    # A escolha em Sobre o WinForge > Idioma: "Auto" (o do Windows), "pt", "en" ou "es".
-    $value = ""
-
-    try { $value = [string](Get-WinForgeSetting -Name "Language" -Default "Auto") } catch { $value = "" }
-
-    if ($value -in $script:WinForgeLanguages) { return $value }
-
-    return "Auto"
-}
-
-
-function Set-WinForgeLanguagePreference {
-    # Grava a escolha do idioma. Vale na próxima vez que o WinForge abrir: as telas já montadas ficam como estão.
-    param (
-        [Parameter(Mandatory)][ValidateSet("Auto", "pt", "en", "es")][string]$Language
-    )
-
-    return (Set-WinForgeSetting -Name "Language" -Value $Language)
-}
-
-
-function Get-WinForgeLanguageFor {
-    # O idioma que uma escolha do cartão Idioma dá: o próprio, ou o do Windows com "Auto".
-    param ([AllowEmptyString()][string]$Preference = "Auto")
-
-    if ($Preference -in $script:WinForgeLanguages) { return $Preference }
-
-    return (Get-WinForgeSystemLanguage)
-}
-
-
-function Resolve-WinForgeLanguage {
-    # Nesta ordem: WINFORGE_LANG (o -Language do menu de texto), a escolha em Sobre o WinForge e o idioma do Windows.
-    $override = ([string]$env:WINFORGE_LANG).Trim().ToLowerInvariant()
-
-    if ($override.Length -gt 2) { $override = $override.Substring(0, 2) }
-    if ($override -in $script:WinForgeLanguages) { return $override }
-
-    return (Get-WinForgeLanguageFor -Preference (Get-WinForgeLanguagePreference))
-}
+# O WinForge roda só em português. Antes, o idioma do código era a chave para traduções em `lang\en.po` e `lang\es.po`
+# ao estilo gettext; as traduções foram removidas e as funções abaixo ficam como pontos únicos que o resto do código
+# ainda chama.
+$script:WinForgeLanguage = "pt"
 
 
 function Get-WinForgeLanguage {
-    # O idioma em uso ("pt", "en" ou "es"). É resolvido uma vez por processo: a janela, as leituras do Início e as ações
-    # rodam em runspaces diferentes do mesmo processo e precisam falar a mesma língua, mesmo que a escolha mude no meio.
-    if ($null -ne $script:WinForgeLanguage) { return $script:WinForgeLanguage }
-
-    $shared = [string][AppDomain]::CurrentDomain.GetData("WinForge.Language")
-
-    if ($shared -in $script:WinForgeLanguages) {
-        $script:WinForgeLanguage = $shared
-        return $shared
-    }
-
-    # Ler as preferências pode escrever uma mensagem (e pedir o idioma de novo): enquanto isso, vale o do Windows.
-    if ($script:WinForgeLanguageResolving) { return (Get-WinForgeSystemLanguage) }
-
-    $script:WinForgeLanguageResolving = $true
-
-    try {
-        $language = Resolve-WinForgeLanguage
-    }
-    finally {
-        $script:WinForgeLanguageResolving = $false
-    }
-
-    $script:WinForgeLanguage = $language
-    [AppDomain]::CurrentDomain.SetData("WinForge.Language", $language)
-
-    return $language
-}
-
-
-function Get-WinForgeLanguageFolder {
-    # A pasta lang, ao lado de modules.
-    return (Join-Path (Split-Path -Parent $PSScriptRoot) "lang")
-}
-
-
-function ConvertFrom-WinForgePoString {
-    # O texto de uma linha de .po, sem as aspas e com \n, \t, \r, \" e \\ decodificados.
-    param ([string]$Line)
-
-    $first = $Line.IndexOf('"')
-    $last = $Line.LastIndexOf('"')
-
-    if ($first -lt 0 -or $last -le $first) { return "" }
-
-    $text = $Line.Substring($first + 1, $last - $first - 1)
-
-    if ($text.IndexOf('\') -lt 0) { return $text }
-
-    $builder = New-Object System.Text.StringBuilder
-    $i = 0
-
-    while ($i -lt $text.Length) {
-        $ch = $text[$i]
-
-        if ($ch -eq '\' -and ($i + 1) -lt $text.Length) {
-            $next = $text[$i + 1]
-
-            if ($next -ceq 'n') { [void]$builder.Append([char]10) }
-            elseif ($next -ceq 't') { [void]$builder.Append([char]9) }
-            elseif ($next -ceq 'r') { [void]$builder.Append([char]13) }
-            else { [void]$builder.Append($next) }
-
-            $i += 2
-            continue
-        }
-
-        [void]$builder.Append($ch)
-        $i++
-    }
-
-    return $builder.ToString()
-}
-
-
-function Read-WinForgeTextCatalog {
-    <#
-    Lê um arquivo .po (gettext) como um dicionário: o texto em português (msgid) e a tradução (msgstr). Ficam de fora o
-    cabeçalho (msgid vazio), as traduções vazias e as marcadas como "fuzzy" (a conferir): nesses casos vale o português.
-    Um texto com contexto (msgctxt) entra como contexto + caractere 4 + texto, a chave que Get-WinForgeContextText procura.
-    O arquivo tem milhares de linhas e é lido ao abrir: o texto entre as aspas sai aqui mesmo, e ConvertFrom-WinForgePoString
-    (uma chamada de função, cara no PowerShell) só entra quando a linha tem barra invertida, o que é raro.
-    #>
-    param ([Parameter(Mandatory)][string]$Path)
-
-    $table = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::Ordinal)
-    $lines = [System.IO.File]::ReadAllLines($Path, [System.Text.Encoding]::UTF8)
-    $count = $lines.Length
-    $context = $null
-    $id = $null
-    $text = $null
-    $field = ""
-    $fuzzy = $false
-
-    # Uma linha vazia a mais, depois da última, fecha a última entrada.
-    for ($n = 0; $n -le $count; $n++) {
-        if ($n -lt $count) { $line = $lines[$n].Trim() } else { $line = "" }
-
-        if ($line.Length -eq 0 -or ($field -eq "str" -and ($line.StartsWith("#") -or $line.StartsWith("msgctxt ") -or $line.StartsWith("msgid ")))) {
-            if ($null -ne $id -and $null -ne $text -and $id.Length -gt 0 -and $text.Length -gt 0 -and -not $fuzzy) {
-                if ($null -ne $context) { $id = $context + [char]4 + $id }
-
-                $table[$id] = $text
-            }
-
-            $context = $null
-            $id = $null
-            $text = $null
-            $field = ""
-            $fuzzy = $false
-        }
-
-        if ($line.Length -eq 0) { continue }
-
-        if ($line.StartsWith("#")) {
-            if ($line.StartsWith("#,") -and $line.Contains("fuzzy")) { $fuzzy = $true }
-            continue
-        }
-
-        # O mesmo que ConvertFrom-WinForgePoString devolve: o que está entre a primeira e a última aspa, decodificado.
-        $first = $line.IndexOf('"')
-        $last = $line.LastIndexOf('"')
-        $value = ""
-        if ($first -ge 0 -and $last -gt $first) { $value = $line.Substring($first + 1, $last - $first - 1) }
-        if ($value.IndexOf('\') -ge 0) { $value = ConvertFrom-WinForgePoString -Line $line }
-
-        if ($line.StartsWith("msgctxt ")) { $context = $value; $field = "ctxt"; continue }
-        if ($line.StartsWith("msgid ")) { $id = $value; $field = "id"; continue }
-        if ($line.StartsWith("msgstr ")) { $text = $value; $field = "str"; continue }
-
-        if ($first -eq 0) {
-            if ($field -eq "ctxt") { $context += $value }
-            elseif ($field -eq "id") { $id += $value }
-            elseif ($field -eq "str") { $text += $value }
-        }
-    }
-
-    return $table
-}
-
-
-function Get-WinForgeTextTable {
-    # As traduções do idioma em uso: lidas uma vez por processo e divididas entre os runspaces. Em português, vazia.
-    # $null enquanto a própria carga roda (uma mensagem escrita no meio dela sai em português).
-    if ($null -ne $script:WinForgeTextTable) { return $script:WinForgeTextTable }
-    if ($script:WinForgeTextLoading) { return $null }
-
-    $script:WinForgeTextLoading = $true
-
-    try {
-        $language = Get-WinForgeLanguage
-        $key = "WinForge.Text.$language"
-        $table = [AppDomain]::CurrentDomain.GetData($key)
-
-        if ($null -eq $table) {
-            $table = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::Ordinal)
-
-            if ($language -ne "pt") {
-                $path = Join-Path (Get-WinForgeLanguageFolder) "$language.po"
-
-                try {
-                    $table = Read-WinForgeTextCatalog -Path $path
-                }
-                catch {
-                    Write-Verbose "Tradução não lida ($path): $($_.Exception.Message)"
-                }
-            }
-
-            [AppDomain]::CurrentDomain.SetData($key, $table)
-        }
-
-        $script:WinForgeTextTable = $table
-        return $table
-    }
-    finally {
-        $script:WinForgeTextLoading = $false
-    }
+    # O idioma em uso. Fixo em português.
+    return "pt"
 }
 
 
 function Get-WinForgeText {
     <#
-    O texto da interface no idioma do WinForge. Como no gettext, o texto em português é a chave: em português ele volta
-    como está; em inglês e espanhol, a tradução (sem tradução, o próprio português). Os argumentos preenchem {0}, {1}...
-    e já chegam como texto ("$x", a mesma expansão que a string tinha antes). Uma tradução com marcadores errados não
-    derruba a ação: vale o modelo em português.
+    Devolve o texto da interface já com os argumentos no lugar de {0}, {1}... (os mesmos de `[string]::Format`, com
+    a cultura invariável para separador decimal, chaves e aspas). Ficou como uma função única porque, antes da
+    conversão para pt-BR, ela buscava a tradução no catálogo lido de `lang\<idioma>.po`.
     #>
     param ([AllowEmptyString()][AllowNull()][string]$Text)
 
-    $value = $Text
-
-    if ($Text.Length -gt 0) {
-        $table = $script:WinForgeTextTable
-
-        if ($null -eq $table) { $table = Get-WinForgeTextTable }
-
-        if ($null -ne $table -and $table.Count -gt 0) {
-            $translated = $null
-
-            if ($table.TryGetValue($Text, [ref]$translated)) { $value = $translated }
-        }
-    }
-
-    if ($args.Count -eq 0) { return $value }
+    if ($args.Count -eq 0) { return $Text }
 
     try {
-        return [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, $value, [object[]]$args)
+        return [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, $Text, [object[]]$args)
     }
     catch [System.FormatException] {
-        return [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, $Text, [object[]]$args)
+        return $Text
     }
 }
 
 
 function Get-WinForgeContextText {
-    <#
-    Como Get-WinForgeText, para o texto em português que muda conforme o uso em outro idioma (o "até" de uma data e o de
-    um tamanho, por exemplo): o contexto separa as traduções, como o msgctxt do gettext. Sem tradução, o português.
-    #>
+    # Antes, um texto em português que mudava conforme o uso em outro idioma pedia um contexto para separar as
+    # traduções. Em pt-BR, o contexto é ignorado e vale o texto como está.
     param (
         [string]$Context,
         [AllowEmptyString()][AllowNull()][string]$Text
     )
 
-    $value = $Text
-
-    if ($Text.Length -gt 0) {
-        $table = $script:WinForgeTextTable
-
-        if ($null -eq $table) { $table = Get-WinForgeTextTable }
-
-        if ($null -ne $table -and $table.Count -gt 0) {
-            $translated = $null
-
-            if ($table.TryGetValue($Context + [char]4 + $Text, [ref]$translated)) { $value = $translated }
-        }
-    }
-
-    if ($args.Count -eq 0) { return $value }
+    if ($args.Count -eq 0) { return $Text }
 
     try {
-        return [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, $value, [object[]]$args)
+        return [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, $Text, [object[]]$args)
     }
     catch [System.FormatException] {
-        return [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, $Text, [object[]]$args)
+        return $Text
     }
 }
 
 
 function Test-WinForgeCanceledText {
-    # Se o detalhe de um resultado diz que a pessoa cancelou ("cancelado pelo usuário", "operação cancelada"), em
-    # qualquer um dos três idiomas: "cancelad" em português e espanhol, "canceled" em inglês.
+    # Se o detalhe de um resultado diz que a pessoa cancelou (as palavras em português, inglês e espanhol: alguns
+    # programas do Windows, como o `winget`, devolvem detalhes nessas línguas conforme o Windows).
     param ([AllowEmptyString()][AllowNull()][string]$Text)
 
     return ([string]$Text -match '(?i)cancelad|cancell?ed')
@@ -1021,46 +757,11 @@ function Test-WinForgeCanceledText {
 
 
 function Test-WinForgeRestartingText {
-    # Se o detalhe de um resultado diz que o PC está reiniciando (o Otimizar com um reinício pendente), em qualquer um
-    # dos três idiomas.
+    # Se o detalhe de um resultado diz que o PC está reiniciando: aceita também a palavra em inglês porque algumas
+    # etapas vêm de programas do Windows.
     param ([AllowEmptyString()][AllowNull()][string]$Text)
 
     return ([string]$Text -match '(?i)reiniciando|restarting')
-}
-
-
-function Get-WinForgeLanguageChoices {
-    # As opções do cartão Idioma, cada idioma escrito nele mesmo (quem não lê o atual acha o seu).
-    return @(
-        [PSCustomObject]@{ Id = "Auto"; Label = (Get-WinForgeText 'Automático') }
-        [PSCustomObject]@{ Id = "pt"; Label = "Português" }
-        [PSCustomObject]@{ Id = "en"; Label = "English" }
-        [PSCustomObject]@{ Id = "es"; Label = "Español" }
-    )
-}
-
-
-function Convert-WinForgeXamlText {
-    <#
-    Traduz os textos fixos de um XAML (Text, Content, ToolTip, Header, Title e AutomationProperties.Name) antes de a
-    janela ser montada. Os valores estão escapados para XML: são lidos sem o escape e voltam escapados.
-    #>
-    param ([Parameter(Mandatory)][string]$Xaml)
-
-    if ((Get-WinForgeLanguage) -eq "pt") { return $Xaml }
-
-    return [regex]::Replace($Xaml, '(?<attr>\b(?:Text|Content|ToolTip|Header|Title|AutomationProperties\.Name))="(?<value>[^"]*)"', {
-            param ($match)
-
-            $value = [System.Net.WebUtility]::HtmlDecode($match.Groups["value"].Value)
-
-            if ($value.Length -eq 0 -or $value.StartsWith("{")) { return $match.Value }
-
-            $translated = Get-WinForgeText $value
-            $escaped = [System.Security.SecurityElement]::Escape($translated)
-
-            return "$($match.Groups['attr'].Value)=`"$escaped`""
-        })
 }
 
 

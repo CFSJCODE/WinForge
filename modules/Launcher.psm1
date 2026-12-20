@@ -703,61 +703,6 @@ function Test-WinForgeAppShortcutNeeded {
 }
 
 
-function Set-WinForgeInterfaceLanguage {
-    <#
-    Sobre o WinForge > Idioma, pelo menu de texto (na janela, o cartão Idioma da página faz o mesmo): como o Windows,
-    português, inglês ou espanhol. A escolha fica guardada e vale na próxima vez que o WinForge abrir; o -Language do
-    WinForge-Console.cmd, quando usado, passa na frente dela só naquela execução.
-    #>
-    $title = (Get-WinForgeText 'Idioma')
-
-    Enter-WinForgeAction -Title $title
-
-    $current = Get-WinForgeLanguagePreference
-    $choices = @(Get-WinForgeLanguageChoices)
-    $inUse = Get-WinForgeLanguage
-
-    # Os nomes vêm das escolhas do cartão Idioma (cada idioma escrito nele mesmo), e não de uma segunda lista.
-    Write-WinForgeKeyValue -Label (Get-WinForgeText 'Escolhido') -Value ([string](@($choices | Where-Object { $_.Id -eq $current })[0].Label))
-    Write-WinForgeKeyValue -Label (Get-WinForgeText 'Em uso agora') -Value ([string](@($choices | Where-Object { $_.Id -eq $inUse })[0].Label))
-    Write-Host ""
-
-    $options = @()
-    $position = 1
-
-    foreach ($choice in $choices) {
-        $options += @{ Key = "$position"; Label = [string]$choice.Label; Description = $(if ($choice.Id -eq $current) { (Get-WinForgeText 'a escolha atual') } else { "" }) }
-        $position++
-    }
-
-    $options += @{ Key = "0"; Label = (Get-WinForgeText 'Voltar'); Exit = $true }
-
-    $answer = Read-WinForgeChoice -Message (Get-WinForgeText 'Em que idioma o WinForge deve abrir?') -Options $options -DefaultKey "0" -ShowMenu
-
-    $index = 0
-    if (-not [int]::TryParse([string]$answer, [ref]$index) -or $index -lt 1 -or $index -gt $choices.Count) {
-        Exit-WinForgeAction -Result (New-WinForgeResult -Kind Skipped -Detail (Get-WinForgeText 'nada mudou') -Title $title)
-        return
-    }
-
-    $chosen = $choices[$index - 1]
-
-    if ([string]$chosen.Id -eq $current) {
-        Exit-WinForgeAction -Result (New-WinForgeResult -Kind Skipped -Detail (Get-WinForgeText 'o idioma escolhido já era esse') -Title $title)
-        return
-    }
-
-    if (-not (Set-WinForgeLanguagePreference -Language ([string]$chosen.Id))) {
-        $failed = New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'não foi possível guardar a escolha do idioma') -Title $title
-        Exit-WinForgeAction -Result (Set-WinForgeResultView -Result $failed -Headline (Get-WinForgeText 'O idioma não mudou') -Note (Format-WinForgeReasonNote -Text $failed.Detail))
-        return
-    }
-
-    $result = New-WinForgeResult -Kind Ok -Detail (Get-WinForgeText 'idioma escolhido: {0}; vale quando o WinForge abrir de novo' "$($chosen.Label)") -Title $title
-    Exit-WinForgeAction -Result (Set-WinForgeResultView -Result $result -Headline (Get-WinForgeText 'Idioma escolhido: {0}' "$($chosen.Label)") -Note (Get-WinForgeText 'Vale quando o WinForge abrir de novo.'))
-}
-
-
 function Show-WinForgeAbout {
     # Tela "Versão e pastas": o que está aberto, de que pasta (instalada ou só extraída: a linha Instalação diz) e onde
     # ficam os logs, os relatórios e os atalhos.

@@ -6,7 +6,7 @@
 
 **De onde vêm os dados:** tudo aqui foi conferido no código. Os números (páginas, itens, ajustes, funções, textos) foram contados nele e mudam a cada versão. Quando o código e este documento discordarem, vale o código; este documento diz onde olhar.
 
-**Os outros documentos:** o [índice da pasta docs](README.md) diz o que cada um tem. Para quem só usa o WinForge, o [README](../README.pt-BR.md).
+**Os outros documentos:** o [índice da pasta docs](README.md) diz o que cada um tem. Para quem só usa o WinForge, o [README](../README.md).
 
 ## Sumário
 
@@ -64,7 +64,7 @@ O WinForge cuida de um PC com Windows num lugar só: limpa, repara, atualiza, mo
 | Linha de comando | Verificação rápida, relatório e atalho, sem menu | Scripts e tarefas |
 | Instalador | Instala, atualiza e desinstala | `WinForge-Setup.cmd` e Configurações > Aplicativos |
 
-**Idiomas:** português, inglês e espanhol, seguindo o idioma do Windows ou a escolha em Sobre o WinForge > Idioma.
+**Idioma:** português do Brasil, só. A versão original do WinForge é trilíngue; neste fork, inglês e espanhol foram removidos ([seção 18](#18-idiomas)).
 
 ## 2. Princípios do produto
 
@@ -100,7 +100,7 @@ A janela tem o **Início** (a nota de saúde e os cartões do estado do PC) e 12
 | Rodapé | Sobre o WinForge (`app`) | 9 | 2 | 0 |
 | | **Total** | **107** | **20** | **38** |
 
-Quatro itens não viram cartão (`Unlisted`): o Histórico de manutenções (aberto pela faixa "Última manutenção", no alto da página) e o Agendador de Tarefas, na Manutenção, o Reparar o Instalador de Aplicativo, em Programas (o botão da faixa "Falta o Instalador de Aplicativo" e a faixa do alto da página, quando ele falta, levam a ele), e o Idioma, no Sobre o WinForge. A busca e o menu de texto chegam neles. Onze itens são o destaque da página (`Accent`).
+Três itens não viram cartão (`Unlisted`): o Histórico de manutenções (aberto pela faixa "Última manutenção", no alto da página) e o Agendador de Tarefas, na Manutenção, e o Reparar o Instalador de Aplicativo, em Programas (o botão da faixa "Falta o Instalador de Aplicativo" e a faixa do alto da página, quando ele falta, levam a ele). A busca e o menu de texto chegam neles. Onze itens são o destaque da página (`Accent`).
 
 No alto de nove páginas, uma faixa de resumo (`New-GuiPageStatus`) mostra o estado do assunto da página, de leituras rápidas. Uma linha com destino (`Opens`) é um botão com a seta, como as linhas das listas; sem destino, ela só informa. Os rótulos de uma faixa têm a mesma largura: 160 pontos, ou, quando um deles não cabe nisso (o texto do Windows em 150% ou 225%), a dele com 16 de espaço até a frase; numa faixa estreita para o rótulo, ele vai para cima da frase (`Update-GuiPageStatusLine`).
 
@@ -224,7 +224,6 @@ Para quem vai mexer no código pela primeira vez: como rodar, o caminho de um cl
 
 - **Não há montagem:** os scripts rodam como estão. Num Windows 10 ou 11, abra o `WinForge.cmd` (a janela) ou o `WinForge-Console.cmd` (o menu de texto) da pasta do repositório.
 - **Os dados** ficam em `%LOCALAPPDATA%\WinForge` ([seção 16.1](#161-a-pasta-de-dados)). Para ver o WinForge como na primeira vez, renomeie essa pasta antes de abrir (e volte o nome depois).
-- **Outro idioma:** `WinForge-Console.cmd -Language en` (ou `es`), ou a variável `WINFORGE_LANG` antes de abrir a janela ([seção 18](#18-idiomas)).
 - **Fora do Windows:** num PowerShell 7 de outro sistema, os módulos da lista `Common` (`modules/Modules.psd1`) carregam, e as funções que não tocam no Windows (a navegação, os textos, a nota, o visual) podem ser chamadas. Ajuda a conferir uma mudança, mas não substitui abrir no Windows.
 
 ### 5.2 O caminho de um clique
@@ -250,7 +249,6 @@ No menu de texto, o caminho é o mesmo até a função do módulo: `Invoke-WinFo
 | O nome, a frase, a ordem ou o Administrador de um item | `Get-WinForgeNavigation` (`Navigation.psm1`), [seção 8](#8-a-tabela-de-navegação) |
 | O que uma ação faz | A função do `Command` do item, no módulo do assunto ([seção 7.3](#73-os-módulos)) |
 | Uma pergunta, uma linha de estado ou a faixa do fim | As funções do contrato de uma ação ([seção 9](#9-o-contrato-de-uma-ação)) |
-| Um texto em inglês ou em espanhol | `lang/en.po` e `lang/es.po` ([seção 18](#18-idiomas)) |
 | As cores, os tamanhos e os ícones | `GuiDesign.psm1` ([seção 19](#19-o-visual-da-janela)) |
 | O esqueleto e os estilos da janela | `gui/MainWindow.xaml`; o que a janela monta na hora, `WinForge.Gui.ps1` ([seção 10](#10-a-janela)) |
 | Um ajuste do Windows | `Get-WinForgeTweakCatalog` (`Tweaks.psm1`), [seção 14](#14-ajustes-do-windows) |
@@ -273,10 +271,9 @@ No menu de texto, o caminho é o mesmo até a função do módulo: `Invoke-WinFo
    ```
 
 2. **Nenhuma função com nome repetido** entre os módulos: cada um exporta todas as suas ([seção 7.3](#73-os-módulos)).
-3. **Os textos:** rode `tools/Update-WinForgeTranslations.ps1` e traduza as linhas novas dos dois `.po`, até nenhuma ficar sem tradução.
-4. **O formato dos arquivos:** UTF-8 com BOM e CRLF nos scripts, como o `.editorconfig` diz ([seção 20](#20-regras-de-engenharia)).
-5. **A ação nas duas interfaces,** na janela e no menu de texto, e nos três idiomas: as perguntas com os verbos nos botões, e a faixa do fim dizendo o que aconteceu.
-6. **Os documentos:** a entrada no `docs/historico-de-builds.md` e, se a mudança muda algo que este documento descreve, este documento.
+3. **O formato dos arquivos:** UTF-8 com BOM e CRLF nos scripts, como o `.editorconfig` diz ([seção 20](#20-regras-de-engenharia)).
+4. **A ação nas duas interfaces,** na janela e no menu de texto: as perguntas com os verbos nos botões, e a faixa do fim dizendo o que aconteceu.
+5. **Os documentos:** a entrada no `docs/historico-de-builds.md` e, se a mudança muda algo que este documento descreve, este documento.
 
 ## 6. Requisitos e o repositório
 
@@ -297,12 +294,11 @@ No menu de texto, o caminho é o mesmo até a função do módulo: `Invoke-WinFo
 | `modules/` | Os 39 módulos e a lista deles, `Modules.psd1` | sim |
 | `gui/MainWindow.xaml` | O esqueleto da janela, os estilos e os modelos dos controles | sim |
 | `gui/SetupWindow.xaml` | A janela do instalador, com os estilos da janela principal | sim |
-| `lang/en.po`, `lang/es.po` | As traduções (gettext) | sim |
 | `assets/WinForge.ico`, `assets/WinForge.svg` | O ícone | sim |
-| `README*.md`, `CHANGELOG.md`, `LICENSE` | Para quem usa (o CHANGELOG do zip leva só as cinco versões mais recentes) | sim |
+| `README.md`, `CHANGELOG.md`, `LICENSE` | Para quem usa (o CHANGELOG do zip leva só as cinco versões mais recentes) | sim |
 | `catalog/catalog.json` | A cópia online da lista de programas essenciais e das datas de suporte do Windows | não (é baixado) |
-| `tools/` | Assinatura, o zip da versão, as traduções, o modelo `WinForge.pot` e a montagem do Brand Kit (`tools/brand-kit`, em Python, com o seu README) | não |
-| `docs/` | Este documento, o mapa de funcionalidades, o histórico de builds, o índice deles (`docs/README.md`) e as capturas do Início que os READMEs mostram (`docs/images/`) | não |
+| `tools/` | Assinatura, o zip da versão e a montagem do Brand Kit (`tools/brand-kit`, em Python, com o seu README) | não |
+| `docs/` | Este documento, o mapa de funcionalidades, o histórico de builds, o índice deles (`docs/README.md`) e a captura do Início que o README mostra (`docs/images/`) | não |
 | `brand/` | A marca: o logo em SVG (a assinatura, o símbolo e o nome), as cores da marca e as regras de uso (`brand/README.md`). O Brand Kit, com os PNG, as imagens das redes e o manual em PDF, sai destes arquivos pelo `tools/brand-kit` e é entregue à parte | não |
 | `.github/` | A política de segurança (`SECURITY.md`), o guia de contribuição (`CONTRIBUTING.md`), o modelo de pull request e os formulários de issue (problema, sugestão e o link de dúvidas) | não |
 | `CODE_OF_CONDUCT.md` | O código de conduta | não |
@@ -340,7 +336,7 @@ A regra das camadas: os módulos de assunto escrevem com `Write-Host`, perguntam
 
 | Arquivo | Parâmetros | O que faz |
 |---|---|---|
-| `WinForge.cmd` | — | Confere que os arquivos estão na pasta, escolhe o Windows PowerShell 5.1 de 64 bits pelo caminho completo (pelo `Sysnative`, quando aberto por um programa de 32 bits) e, com ele, tira a marca de "baixado da internet" e confere se uma política do Windows barra os scripts (Restricted, ou AllSigned com o script sem assinatura válida, pela Diretiva de Grupo, que vale mais que o `-ExecutionPolicy Bypass`). Abre `WinForge.Gui.ps1` escondido, em STA. Os arquivos que faltam, o PowerShell que falta, a política que barra e o Windows que não abre o PowerShell ganham um aviso nos três idiomas, em vez de nada aparecer. |
+| `WinForge.cmd` | — | Confere que os arquivos estão na pasta, escolhe o Windows PowerShell 5.1 de 64 bits pelo caminho completo (pelo `Sysnative`, quando aberto por um programa de 32 bits) e, com ele, tira a marca de "baixado da internet" e confere se uma política do Windows barra os scripts (Restricted, ou AllSigned com o script sem assinatura válida, pela Diretiva de Grupo, que vale mais que o `-ExecutionPolicy Bypass`). Abre `WinForge.Gui.ps1` escondido, em STA. Os arquivos que faltam, o PowerShell que falta, a política que barra e o Windows que não abre o PowerShell ganham um aviso no idioma do WinForge (pt-BR), em vez de nada aparecer. |
 | `WinForge.Gui.ps1` | `-Page` (padrão `home`), `-Action` (um Id da navegação), `-Relaunched`, `-Handover` (internos) | A janela. Reabre-se como Administrador, em STA e no PowerShell de 64 bits quando precisa (o atalho aberto por um programa de 32 bits dá o de 32 bits, `Get-GuiNativePowerShell`). Com outra janela aberta na mesma conta, passa o pedido para ela e fecha. |
 | `WinForge-Console.cmd` | os do script | O mesmo cuidado do `WinForge.cmd`, para o menu de texto. Com `-Action Check` primeiro, não pausa nem desbloqueia nada, e o que impede a verificação de rodar sai com o código 3. Devolve ao terminal a página de código de antes. |
 | `WinForge.Console.ps1` | `-Action Menu\|Report\|Shortcut\|ScheduledMaintenance\|Check`, `-Json`, `-ReportDirectory`, `-Language`, `-PauseAtEnd` | O menu de texto e a linha de comando ([seção 11](#11-o-menu-de-texto-e-a-linha-de-comando)). |
@@ -520,7 +516,7 @@ Um modelo real e curto é o `Invoke-WinForgeReport` (`Reports.psm1`); a faixa de
 6. **A chave de um ajuste** (`Start-GuiAction -InPlace`) roda a ação do mesmo jeito, mas a janela fica na página:
    - `Set-GuiTweakRowBusy` põe "Alterando…" na linha e desliga a chave; a faixa de ação em andamento não aparece enquanto a página dela está na tela (`Test-GuiInPlaceHere`);
    - no fim, se o resultado não tem nada a ler (`Test-GuiQuietOutcome`: `Ok`, com o `Quiet` de `Set-WinForgeResultView`, sem reinício e sem próximo passo), `Update-GuiTweakRow` lê de novo só aquele ajuste, devolve o foco à chave e avisa o leitor de tela (`Send-GuiTweakRowNews`); senão, ou se a ação pergunta algo, a tela de execução abre, como nas outras ações;
-   - a Aparência e o Idioma do Sobre o WinForge têm o teclado de um grupo de opções do Windows (`Set-GuiChoiceGroupKeyboard`): o Tab entra na escolha marcada e sai do grupo de uma vez, e as setas andam pelas escolhas sem dar a volta; a escolha que já está marcada não faz nada;
+   - a Aparência do Sobre o WinForge tem o teclado de um grupo de opções do Windows (`Set-GuiChoiceGroupKeyboard`): o Tab entra na escolha marcada e sai do grupo de uma vez, e as setas andam pelas escolhas sem dar a volta; a escolha que já está marcada não faz nada;
    - quando o tema da janela muda no fim (o Modo escuro com a aparência Automática), a página é refeita: o foco e o aviso ficam em `TweakRefocus` e vão para a linha nova quando a lista fica pronta, e a rolagem volta aonde estava (`TweaksScrollBack`), como no Atualizar estado.
 7. **Parar:** `Stop-WinForgeGuiCommand` interrompe a ação, e `Stop-WinForgeChildTools` encerra os programas que ela abriu (DISM, CHKDSK, winget), conferindo a hora de início de cada processo para não encerrar outro.
 
@@ -600,7 +596,6 @@ O menu de texto (`Show-WinForgeMainMenu`, `Menus.psm1`) monta as páginas e os i
 | `-Action Check [-Json]` | Verificação rápida, só de leitura: sem Administrador, sem log e sem perguntas. |
 | `-Action Shortcut` | Cria o atalho do WinForge na Área de Trabalho de quem roda. |
 | `-Action ScheduledMaintenance` | O que a tarefa mensal roda. |
-| `-Language pt\|en\|es` | O idioma desta execução. |
 
 **Os códigos de saída de `-Action Check`** (`Get-WinForgeCheckExitCode`):
 
@@ -676,7 +671,7 @@ O clique num aviso abre a ação dele na janela; o de pouco espaço (`disk`) abr
 - **O registro de cada execução** (`scheduled-maintenance.json`) também conta: no Windows 11, a tarefa abre o PowerShell pelo `conhost --headless`, que não devolve o código de saída dele, e o Agendador mostraria como concluída uma execução em que nada funcionou. Quando o registro da execução mais recente diz isso, `Get-WinForgeScheduleStatus` marca `RecordFailed`, e o Início mostra o ponto "A última manutenção agendada falhou".
 - **Com prazo:** a leitura, a criação e a remoção da tarefa passam por `Invoke-WinForgeCimCommand` ([seção 20](#20-regras-de-engenharia)); sem resposta em 60 segundos, a tela diz que não foi possível consultar o Agendador.
 - **A tela** (`Show-WinForgeScheduledMaintenance`): com a tarefa desligada no Agendador (o Início aponta isso), o dia de agora vem em destaque, e escolhê-lo cria a tarefa de novo, ligada; a próxima execução só aparece com a tarefa ligada. A tarefa é uma só por PC: com a de outra conta, a última execução vem só do Agendador (o registro do WinForge fica na pasta de quem rodou), e criar ou remover pergunta antes, com **Substituir** ou **Remover** e **Cancelar** como padrão.
-- **O que não deu para ler não some:** o XML da tarefa, os detalhes da execução e a pasta do WinForge que não se leem vão para o log detalhado; o registro de uma execução que não pôde ser gravado vira um aviso no log da própria execução (a tarefa roda sem janela). O "acesso negado" do Agendador conta como não saber nos três idiomas do Windows.
+- **O que não deu para ler não some:** o XML da tarefa, os detalhes da execução e a pasta do WinForge que não se leem vão para o log detalhado; o registro de uma execução que não pôde ser gravado vira um aviso no log da própria execução (a tarefa roda sem janela). O "acesso negado" do Agendador conta como não saber no idioma do WinForge (pt-BR) do Windows.
 
 ### 12.3 Rodar sem Administrador
 
@@ -694,7 +689,7 @@ O winget recusa, de um processo elevado, desinstalar e atualizar um programa ins
 
 ### 13.1 O que é do WinForge numa pasta
 
-`Get-WinForgePackageFiles` (`Install.psm1`): na raiz, `WinForge*.cmd`, `WinForge.*.ps1`, `README*.md`, `CHANGELOG.md`, `LICENSE` e `SHA256SUMS.txt`; e as pastas `modules`, `gui`, `lang` e `assets`. Só esses arquivos são trocados ou apagados. O que a pessoa puser na pasta fica.
+`Get-WinForgePackageFiles` (`Install.psm1`): na raiz, `WinForge*.cmd`, `WinForge.*.ps1`, `README.md`, `CHANGELOG.md`, `LICENSE` e `SHA256SUMS.txt`; e as pastas `modules`, `gui` e `assets`. Só esses arquivos são trocados ou apagados. O que a pessoa puser na pasta fica.
 
 ### 13.2 Instalar
 
@@ -799,7 +794,7 @@ E as marcas: `Recommended` (4 ajustes), `Cosmetic` (13: só a aparência da barr
 
 **Elevado com outra conta** (`UserMismatch` em `Get-WinForgeSessionInfo`), o HKCU é o dessa conta: `Get-WinForgeTweaksForSession` tira os ajustes `UserScope`, com um aviso, dos recomendados, dos perfis, da importação, da exportação e do Backup antes de formatar (`Get-WinForgeAppliedTweakIds`) e da revisão do Otimizar; `Get-WinForgeTweakOverview` marca esses com `OtherAccount`, e a janela mostra a linha com "Outra conta" e a chave desligada; o relatório (`Get-WinForgeReportTweakItems`, `Reports.psm1`) diz "Outra conta" nessas linhas, com uma linha no alto da seção que diz por quê. Os recomendados e um perfil só com ajustes do perfil do usuário (o Essencial) param antes de perguntar.
 
-**Como a chave aparece:** `Get-WinForgeTweakSwitchLabels` dá, para alguns ajustes, o nome do recurso do Windows na chave (`Feature`), o que ele é (`About`, até 100 letras), a frase da linha (`Short`, até 60 letras nos três idiomas) e se o ajuste o desativa (`Inverted`: a chave fica ligada com o ajuste fora). Sem entrada lá, vale o `Name` do ajuste. `Get-WinForgeTweakOverview` entrega a curta em `Description` e a inteira em `Detail`, que a janela põe na dica e no leitor de tela; a busca continua achando pela inteira.
+**Como a chave aparece:** `Get-WinForgeTweakSwitchLabels` dá, para alguns ajustes, o nome do recurso do Windows na chave (`Feature`), o que ele é (`About`, até 100 letras), a frase da linha (`Short`, até 60 letras no idioma do WinForge (pt-BR)) e se o ajuste o desativa (`Inverted`: a chave fica ligada com o ajuste fora). Sem entrada lá, vale o `Name` do ajuste. `Get-WinForgeTweakOverview` entrega a curta em `Description` e a inteira em `Detail`, que a janela põe na dica e no leitor de tela; a busca continua achando pela inteira.
 
 **As teclas que trocam o idioma do teclado** não são uma chave: gravam por `Write-WinForgeChoiceValues`, com os valores, os caminhos e a ordem de `Get-WinForgeChoiceSpec`, e anotam no Histórico o que havia antes (`Read-WinForgeChoiceValues`) e o que foi escolhido.
 
@@ -904,17 +899,12 @@ O resto passa pelos canais do próprio Windows: Windows Update, winget, Microsof
 
 ## 18. Idiomas
 
-O WinForge funciona como o gettext: **o texto em português é a chave**. Em português, nada é lido. Em inglês e em espanhol, a tradução vem de `lang/en.po` e `lang/es.po`; sem tradução, aparece o português.
+Este fork do WinForge roda só em **português do Brasil**. O mecanismo original ao estilo gettext (chave em português, traduções em `lang/en.po` e `lang/es.po`) e o seletor de idioma na janela e no menu do terminal foram retirados; o parâmetro `-Language` do `WinForge-Console.cmd` deixou de existir, e `Language` em `settings.json` é ignorado.
 
-- **No código:** todo texto da interface passa por `Get-WinForgeText 'Texto com {0}' "$valor"`. Os argumentos preenchem `{0}`, `{1}`... e já chegam como texto. Uma tradução com marcadores errados não derruba a ação: vale o modelo em português. Para o mesmo texto em português com traduções diferentes conforme o uso, `Get-WinForgeContextText -Context` (como o `msgctxt` do gettext).
-- **Qual idioma** (`Resolve-WinForgeLanguage`), nesta ordem: a variável `WINFORGE_LANG` (é o que o `-Language` do menu de texto usa); a escolha em Sobre o WinForge > Idioma (`Language` em `settings.json`: `Auto`, `pt`, `en` ou `es`); e o idioma de exibição do Windows (português, inglês ou espanhol; qualquer outro, inglês).
-- **Uma vez por processo** (`Get-WinForgeLanguage`): o idioma resolvido fica no processo (`AppDomain`), para a janela, o Início e as ações falarem a mesma língua mesmo que a escolha mude no meio. A escolha nova vale na próxima vez que o WinForge abrir.
-- **Atualizar as traduções:** `tools/Update-WinForgeTranslations.ps1` lê os textos do código (as chamadas de `Get-WinForgeText` e `Get-WinForgeContextText` com texto fixo, os atributos visíveis do XAML e o catálogo de programas), grava `tools/WinForge.pot` e junta o modelo em cada `.po`. Os textos novos entram sem tradução, e os que saíram vão para o fim como obsoletos (`#~`). Os comentários `#.` dizem o que entra em cada `{0}`. São 5.925 textos.
-
-**Para não quebrar a tradução:**
-- o texto vai inteiro para `Get-WinForgeText`, com marcadores. Montar uma frase de pedaços traduzidos separados quebra a ordem das palavras em outra língua;
-- o texto da chamada precisa ser fixo, entre aspas simples, para a ferramenta achá-lo;
-- depois de mudar um texto, rode a ferramenta e traduza as linhas novas dos dois `.po`.
+- **No código:** os textos da interface continuam passando por `Get-WinForgeText 'Texto com {0}' "$valor"` e, para pedaços que mudavam conforme o uso em outro idioma, por `Get-WinForgeContextText -Context`. Em pt-BR, as duas funções apenas preenchem `{0}`, `{1}`... e devolvem o texto como está. Mantê-las serve para o diff ficar menor e para uma chamada esquecida não derrubar nada.
+- **`Get-WinForgeLanguage`** sempre devolve `"pt"`. O código que ramifica por idioma (URL do Catálogo online, o `lang` do HTML do relatório, as páginas de drivers) cai no caminho em português.
+- **Mensagens de programas do Windows** (winget, Defender, DISM, CHKDSK) continuam saindo no idioma do Windows, porque são esses programas que as escrevem. `Test-WinForgeCanceledText` e `Test-WinForgeRestartingText` por isso aceitam também as palavras em inglês e em espanhol.
+- **Para voltar ao idioma do WinForge (pt-BR)** da versão original, veja [guilhermehenn/winforge](https://github.com/guilhermehenn/winforge).
 
 ## 19. O visual da janela
 
@@ -1032,7 +1022,6 @@ A marca (o logo, as cores e as fontes fora da janela) está em [brand/README.md]
 2. **O item:** em `Get-WinForgeNavigation`, na página e no grupo certos, do mais seguro ao mais fundo: `-Id "pagina.item"`, `-Label` igual ao título da ação, `-Description` de até 60 caracteres, `-Command`, `-Admin` se precisar e `-Keywords`.
 3. **Se ela muda o PC:** `Add-WinForgeChange`, com o `Undo` quando der para desfazer.
 4. **A faixa do fim:** `Set-WinForgeResultView` quando o resultado genérico não diz o bastante.
-5. **Os textos:** rode `tools/Update-WinForgeTranslations.ps1` e traduza as linhas novas de `lang/en.po` e `lang/es.po`.
 6. **Os documentos:** a linha em [funcionalidades.md](funcionalidades.md), a entrada no `docs/historico-de-builds.md` e, se a ação muda o que os READMEs dizem, os três READMEs ([seção 22.1](#221-a-página-do-repositório-no-github)).
 
 ### 21.2 Um ajuste novo
@@ -1065,12 +1054,11 @@ A marca (o logo, as cores e as fontes fora da janela) está em [brand/README.md]
 
 1. **A versão:** `$script:WinForgeBuild` em `modules/Core.psm1` (por exemplo `"5.0"`). É o único lugar: o instalador, a atualização e o Setup leem dali.
 2. **O CHANGELOG:** a seção `## <versão> — <data>` no alto do `CHANGELOG.md`, com a abertura e os destaques em palavras de quem usa; o texto do release é a versão em inglês dela. O detalhe vai na seção `## Build <versão>` do `docs/historico-de-builds.md`: a abertura, os destaques e "Mudou para quem usa", agrupado por página.
-3. **As traduções:** `tools/Update-WinForgeTranslations.ps1`, e nenhuma linha sem tradução nos dois `.po`.
-4. **Assinar** (quando houver certificado): `tools/Sign-WinForge.ps1 -Certificate <certificado>`. Ele só assina; as assinaturas ficam dentro dos scripts.
-5. **Montar o zip:** `tools/New-WinForgePackage.ps1` grava `dist\WinForge.zip` com os arquivos de `Get-WinForgePackageFiles` dentro de uma pasta `WinForge`, o CHANGELOG das cinco versões mais recentes e o `SHA256SUMS.txt` do que está no zip. No fim, mostra o SHA-256 do zip. Com o git, só vai o que está nele: um arquivo que não é do repositório numa das pastas do pacote (um `.bak`, um certificado) para a montagem; sem o git, um aviso. Um zip que não terminou de ser montado sai.
-6. **Conferir num PC:** a versão montada, num Windows 10 e num Windows 11, antes de publicar ([seção 23](#23-riscos-e-limitações-conhecidas)).
-7. **Publicar no GitHub:** um release publicado (nem rascunho, nem pré-lançamento), com a tag da versão (como `v5.0.0`) e o arquivo com o nome exato `WinForge.zip`. O GitHub publica o SHA-256 de cada arquivo do release, e é ele que a atualização com um clique confere: sem ele, nada é baixado. Ponha também o SHA-256 que a ferramenta mostrou na página da versão, para quem baixa à mão. O release publicado fica travado: o arquivo e a tag não mudam mais, e o nome da tag não pode ser usado de novo. Uma correção depois de publicar sai como versão nova (`5.0.1`, `5.0.2`); nas notas da anterior entra só um aviso apontando para ela.
-8. **A versão do zip tem de ser a da tag:** a janela avisa quando o `Core.psm1` do pacote diz outra versão (`v5.0.0` e `5.0` são a mesma).
+3. **Assinar** (quando houver certificado): `tools/Sign-WinForge.ps1 -Certificate <certificado>`. Ele só assina; as assinaturas ficam dentro dos scripts.
+4. **Montar o zip:** `tools/New-WinForgePackage.ps1` grava `dist\WinForge.zip` com os arquivos de `Get-WinForgePackageFiles` dentro de uma pasta `WinForge`, o CHANGELOG das cinco versões mais recentes e o `SHA256SUMS.txt` do que está no zip. No fim, mostra o SHA-256 do zip. Com o git, só vai o que está nele: um arquivo que não é do repositório numa das pastas do pacote (um `.bak`, um certificado) para a montagem; sem o git, um aviso. Um zip que não terminou de ser montado sai.
+5. **Conferir num PC:** a versão montada, num Windows 10 e num Windows 11, antes de publicar ([seção 23](#23-riscos-e-limitações-conhecidas)).
+6. **Publicar no GitHub:** um release publicado (nem rascunho, nem pré-lançamento), com a tag da versão (como `v5.0.0`) e o arquivo com o nome exato `WinForge.zip`. O GitHub publica o SHA-256 de cada arquivo do release, e é ele que a atualização com um clique confere: sem ele, nada é baixado. Ponha também o SHA-256 que a ferramenta mostrou na página da versão, para quem baixa à mão. O release publicado fica travado: o arquivo e a tag não mudam mais, e o nome da tag não pode ser usado de novo. Uma correção depois de publicar sai como versão nova (`5.0.1`, `5.0.2`); nas notas da anterior entra só um aviso apontando para ela.
+7. **A versão do zip tem de ser a da tag:** a janela avisa quando o `Core.psm1` do pacote diz outra versão (`v5.0.0` e `5.0` são a mesma).
 
 O link `releases/latest/download/WinForge.zip` dos READMEs sempre leva ao último release, e por isso o nome do arquivo não pode mudar.
 
@@ -1078,17 +1066,17 @@ O link `releases/latest/download/WinForge.zip` dos READMEs sempre leva ao últim
 
 O GitHub mostra o `README.md` da raiz na página do repositório, e o da pasta `docs` ao abrir a pasta. O que a página precisa ter:
 
-- **Os READMEs nos três idiomas:** `README.md` (inglês, o que a página do repositório mostra), `README.pt-BR.md` e `README.es.md`, com a linha dos idiomas no alto de cada um, com os mesmos títulos e na mesma ordem. Os nomes das telas são os das traduções do WinForge (`lang/en.po` e `lang/es.po`), para quem lê o README achar o mesmo nome na janela. Um texto que muda num README muda nos três.
-- **Os links:** os arquivos que vão no zip (`LICENSE`, `CHANGELOG.md`, os outros READMEs e o ícone), por caminho relativo, que o GitHub ajusta ao branch aberto e que funciona também na pasta extraída; os documentos da pasta `docs`, que não vão no zip, pelo endereço no GitHub; o download e as versões, pelos endereços do release; o site, na linha do download, pela página do idioma de cada README (`usewinforge.com.br`, `/en/` e `/es/`, as mesmas de `Get-WinForgeWebsiteUrl`).
-- **Uma ajuda que pede atenção** (os scripts sem assinatura) num alerta do GitHub (`> [!IMPORTANT]`), um só por README; as perguntas frequentes em `<details>`, que abrem com um clique.
+- **O README em pt-BR:** `README.md` é a página que o repositório mostra. Os nomes das telas são os mesmos da janela e do menu do terminal.
+- **Os links:** os arquivos que vão no zip (`LICENSE`, `CHANGELOG.md` e o ícone), por caminho relativo, que o GitHub ajusta ao branch aberto e que funciona também na pasta extraída; os documentos da pasta `docs`, que não vão no zip, pelo endereço no GitHub; o download e as versões, pelos endereços do release.
+- **Uma ajuda que pede atenção** (os scripts sem assinatura) num alerta do GitHub (`> [!IMPORTANT]`); as perguntas frequentes em `<details>`, que abrem com um clique.
 - **Os diagramas** em Mermaid, num bloco `mermaid`, que o GitHub desenha nos arquivos Markdown (os deste documento).
 - **O "About" do repositório** (a engrenagem ao lado de About), à mão, porque não fica em nenhum arquivo:
-  - **a descrição:** "Free, open-source Windows 10/11 maintenance tool in PowerShell: cleanup, repair, updates, security checks and app management via winget, with alerts before problems. Portuguese, English and Spanish.";
+  - **a descrição:** "WinForge: utilitário aberto de manutenção para Windows 10 e 11, em PowerShell, com limpeza, reparo, atualizações, auditoria de segurança e gestão de programas pelo winget — e avisos antes do problema. Em português do Brasil.";
   - **o site** (Website): `https://usewinforge.com.br`;
   - **os tópicos** (só letras minúsculas, números e hífens, até 50 caracteres cada e no máximo 20): `windows`, `windows-10`, `windows-11`, `powershell`, `wpf`, `winget`, `windows-update`, `windows-maintenance-utility`, `pc-maintenance`, `system-maintenance`, `system-repair`, `cleanup`, `diagnostics`, `windows-tweaks`, `privacy`, `pc-cleaner`, `debloat`, `system-tools`, `windows-optimizer-pc`, `windows-utility-kit`;
   - **Releases** marcado, para a página mostrar a versão mais recente.
-- **A imagem de prévia** (Settings > Social preview), à mão também: a `github-social-preview-1280x640.png` (em inglês) do Brand Kit (`05-redes-sociais`). É a imagem que aparece quando alguém compartilha o link do repositório.
-- **As capturas do Início**, uma por idioma (`docs/images/inicio.png`, `inicio-en.png` e `inicio-es.png`, em 1376 x 1001), entram cada uma no README do seu idioma pelo endereço `raw.githubusercontent.com`, com o texto alternativo nesse idioma. Refaça as três quando o Início mudar de aparência e a cada versão: o rodapé da barra lateral mostra a versão ("Versão 5.0.2").
+- **A imagem de prévia** (Settings > Social preview), à mão também: a imagem `github-social-preview-1280x640.png` do Brand Kit (`05-redes-sociais`). É a imagem que aparece quando alguém compartilha o link do repositório.
+- **A captura do Início** (`docs/images/inicio.png`, em 1376 x 1001) entra no README por caminho relativo. Refaça-a quando o Início mudar de aparência e a cada versão: o rodapé da barra lateral mostra a versão ("Versão 5.0.2").
 - **Os selos do README** vêm do shields.io, e o da versão lê o último release publicado: sem release, ele não mostra um número.
 
 ## 23. Riscos e limitações conhecidas

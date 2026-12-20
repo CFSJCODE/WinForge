@@ -458,12 +458,7 @@ function Get-WinForgeNavigation {
             -Description (Get-WinForgeText 'Põe o WinForge na Área de Trabalho ou no Menu Iniciar') -Detail (Get-WinForgeText 'Coloca o WinForge, com o ícone dele, na Área de Trabalho ou no Menu Iniciar') -Command "New-WinForgeAppShortcut"),
         (New-WinForgeNavItem -Id "app.monitor" -Label (Get-WinForgeText 'Monitor na bandeja') -Group (Get-WinForgeText 'Integração com o Windows') `
             -Keywords (Get-WinForgeText 'bandeja ícone relógio alertas avisos notificação notificações winforge segundo plano vigiar') `
-            -Description (Get-WinForgeText 'Avisa perto do relógio quando algo no PC pede atenção') -Detail (Get-WinForgeText 'Avisa, perto do relógio, quando o disco enche ou falha, a proteção desliga ou falta manutenção') -Command "Set-WinForgeMonitor"),
-        # Na janela, o cartão Idioma da página faz o mesmo (por isso fica fora dos cartões): o menu de texto chega aqui, e a
-        # busca da janela leva ao cartão (Get-WinForgeSearchCardItem).
-        (New-WinForgeNavItem -Id "app.language" -Label (Get-WinForgeText 'Idioma') -Group (Get-WinForgeText 'Integração com o Windows') -Unlisted `
-            -Keywords 'idioma idiomas lingua lengua language english ingles espanol espanhol portugues traducao traduccion' `
-            -Description (Get-WinForgeText 'Português, inglês ou espanhol; ou o idioma do Windows') -Detail (Get-WinForgeText 'Português, inglês ou espanhol; no automático, o mesmo idioma do Windows') -Command "Set-WinForgeInterfaceLanguage")
+            -Description (Get-WinForgeText 'Avisa perto do relógio quando algo no PC pede atenção') -Detail (Get-WinForgeText 'Avisa, perto do relógio, quando o disco enche ou falha, a proteção desliga ou falta manutenção') -Command "Set-WinForgeMonitor")
     )
 
     $script:WinForgeNavigation = @($pages)
