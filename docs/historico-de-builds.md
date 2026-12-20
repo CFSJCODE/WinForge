@@ -2,6 +2,13 @@
 
 O detalhe de cada build do WinForge, da mais nova para a mais antiga. O resumo de cada versão publicada está no [CHANGELOG](../CHANGELOG.md).
 
+## Depois da 5.0.2 (ainda sem versão)
+
+### Mudou para quem usa
+
+- **Atualizações atrasadas, com os dados de dezembro de 2026:** o catálogo (embutido e `catalog/catalog.json`) passa a conferir a atualização de segurança de novembro de 2026 (10/11), pela página "Windows release information" da Microsoft: 19045.7846 e 19044.7846 (KB5131096), 17763.9487 (KB5131085), 14393.9688 (KB5131291), 26100/26200/26300.9911 (o hotpatch KB5132043, menor que a KB5132061 do mesmo mês, para os PCs com hotpatch não contarem como atrasados) e 28000.3501 (KB5132059). Antes, a régua era a de outubro, e um PC sem as correções de novembro não aparecia como atrasado.
+- **Windows 11 23H2:** chegou ao fim também no Enterprise e no Education (10/11/2026), e sai da conferência de atraso, como a 22H2.
+
 ## Build 5.0.2
 
 A 5.0.2 é a revisão do sistema inteiro feita sobre a 5.0.1, em sete etapas: o código, o instalador, o desenho, cada função no Windows, os testes, as correções e a validação final.
