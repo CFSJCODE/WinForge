@@ -2,6 +2,10 @@
 
 O que mudou em cada versão publicada do WinForge. O detalhe de cada build está no [histórico de builds](https://github.com/CFSJCODE/WinForge/blob/main/docs/historico-de-builds.md).
 
+## Fork em pt-BR — 21/12/2026
+
+- **Fonte local para o reparo da imagem (DISM):** quando o DISM não consegue os arquivos pela internet (0x800F081F, 0x800F0906, 0x800F0915), dá para guardar o `install.wim` (ou `install.esd`) de um ISO oficial da mesma versão do Windows em `%ProgramData%\WinForge\RepairSource`. O WinForge escolhe o índice da mesma edição e de uma build compatível e roda o `DISM /RestoreHealth /Source:...`, com o Windows Update ainda como reserva. Outro caminho pode ir na preferência `DismRepairSource` do `settings.json`.
+
 ## Fork em pt-BR — 20/12/2026
 
 Edição do fork `CFSJCODE/WinForge`: o WinForge passa a rodar só em português do Brasil.

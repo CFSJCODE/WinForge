@@ -125,7 +125,7 @@ _Conserte o Windows, o disco, os dispositivos e a impressão._
 | Item | O que faz | Grupo | Administrador |
 |---|---|---|---|
 | Reparar o Windows (DISM + SFC) | Conserta arquivos danificados do Windows; costuma levar de 20 a 60 minutos e não apaga nada seu | Arquivos do Windows | Sim |
-| Reparar imagem e componentes (DISM) | Restaura os arquivos-base do Windows pela internet (Windows Update); leva de 10 a 30 minutos | Arquivos do Windows | Sim |
+| Reparar imagem e componentes (DISM) | Restaura os arquivos-base do Windows pela internet (Windows Update) ou, se houver, pela imagem guardada em `%ProgramData%\WinForge\RepairSource`; leva de 10 a 30 minutos | Arquivos do Windows | Sim |
 | Verificar arquivos do sistema (SFC) | Confere os arquivos protegidos do Windows e conserta os danificados; leva de 5 a 20 minutos | Arquivos do Windows | Sim |
 | Verificar o sistema de arquivos (CHKDSK) | Procura erros no disco sem reiniciar; se precisar de reparo na reinicialização, pergunta antes | Disco e dispositivos | Sim |
 | Otimizar a unidade do sistema | O que o Windows já faz sozinho toda semana (o TRIM num SSD, desfragmentar num HD), feito agora | Disco e dispositivos | Sim |
