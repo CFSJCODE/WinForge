@@ -1,10 +1,11 @@
-# Changelog
+﻿# Changelog
 
 O que mudou em cada versão publicada do WinForge. O detalhe de cada build está no [histórico de builds](https://github.com/CFSJCODE/WinForge/blob/main/docs/historico-de-builds.md).
 
 ## Fork em pt-BR — 21/12/2026
 
 - **Fonte local para o reparo da imagem (DISM):** quando o DISM não consegue os arquivos pela internet (0x800F081F, 0x800F0906, 0x800F0915), dá para guardar o `install.wim` (ou `install.esd`) de um ISO oficial da mesma versão do Windows em `%ProgramData%\WinForge\RepairSource`. O WinForge escolhe o índice da mesma edição e de uma build compatível e roda o `DISM /RestoreHealth /Source:...`, com o Windows Update ainda como reserva. Outro caminho pode ir na preferência `DismRepairSource` do `settings.json`.
+- **DISM com registros de pacotes faltando:** quando o CBS.log mostra `MUM Missing`/`Catalog Missing` de uma atualização antiga (caso em que nem o Windows Update nem um ISO trazem os arquivos), a falha diz quantos faltam e indica reinstalar por cima em Configurações > Sistema > Recuperação > Corrigir problemas usando o Windows Update.
 
 ## Fork em pt-BR — 20/12/2026
 

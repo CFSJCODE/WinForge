@@ -78,6 +78,36 @@ function Read-WinForgeCbsLogTail {
 }
 
 
+function Get-WinForgeCbsMissingManifestCount {
+    <#
+    Quantos registros de pacote (.mum) e catálogos (.cat) faltando o CBS.log anotou desde $Since: as linhas "(p) MUM
+    Missing" e "(p) Catalog Missing" da verificação do DISM (o mesmo número que o resumo dele mostra). Nesse caso o dano está no
+    registro de pacotes de uma atualização já substituída: nem o Windows Update nem um ISO trazem esses arquivos, e o que
+    resolve é reinstalar o Windows por cima pelo Windows Update.
+    #>
+    param (
+        [string[]]$Lines = @(),
+        [Parameter(Mandatory)][datetime]$Since
+    )
+
+    $limit = $Since.AddSeconds(-2)
+    $current = $null
+    $count = 0
+
+    foreach ($line in $Lines) {
+        if ($line -match '^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})') {
+            try { $current = [datetime]::ParseExact($Matches[1], "yyyy-MM-dd HH:mm:ss", [System.Globalization.CultureInfo]::InvariantCulture) } catch { $current = $null }
+        }
+
+        if ($null -eq $current -or $current -lt $limit) { continue }
+
+        if ($line -match '\(p\)\s+(MUM|Catalog) Missing') { $count++ }
+    }
+
+    return $count
+}
+
+
 function Get-WinForgeSfcLogFileName {
     # O nome do arquivo numa linha [SR] do CBS.log, sem a pasta: "[l:16]'WSHost.exe' of ..." (Windows 10 e 11),
     # "[l:14{7}]"url.dll" of ..." (formato da documentação), "\??\C:\WINDOWS\WinStore\\WSHost.exe; ..." ou
@@ -728,9 +758,25 @@ function Invoke-WinForgeDism {
         [switch]$PassThru
     )
 
+    # Com os arquivos não encontrados, o CBS.log diz se o que falta é o registro de pacotes antigos (Get-WinForgeCbsMissingManifestCount):
+    # aí a saída é reinstalar o Windows por cima pelo Windows Update, e não a internet nem uma imagem guardada.
     $parser = {
-        param ($ExitCode, $Text)
-        Get-WinForgeDismResult -ExitCode $ExitCode -OutputText $Text
+        param ($ExitCode, $Text, $StartedAt)
+
+        $result = Get-WinForgeDismResult -ExitCode $ExitCode -OutputText $Text
+        $code = Format-WinForgeExitCode -ExitCode $ExitCode
+
+        if ($result.Kind -eq "Failed" -and $code -in @("0x800F081F", "0x800F0915") -and $StartedAt) {
+            $missing = 0
+            try { $missing = Get-WinForgeCbsMissingManifestCount -Lines (Read-WinForgeCbsLogTail) -Since $StartedAt } catch { $missing = 0 }
+
+            if ($missing -gt 0) {
+                $result = New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'faltam {0} registros de pacotes de uma atualização antiga do Windows, que nem o Windows Update nem um ISO trazem — erro {1}' "$missing" "$code") `
+                    -Data @{ Notes = @((Get-WinForgeText 'Reinstale o Windows por cima, sem perder arquivos nem programas: Configurações > Sistema > Recuperação > Corrigir problemas usando o Windows Update > Reinstalar agora.'), (Get-WinForgeText 'O registro completo fica em {0}.' "$(Get-WinForgeCbsLogPath)")) }
+            }
+        }
+
+        $result
     }
 
     # A faixa: a imagem íntegra ou reparada (aí o próximo passo é o SFC, que tira dela os arquivos bons) e, com o Windows
