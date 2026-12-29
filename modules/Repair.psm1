@@ -78,6 +78,36 @@ function Read-WinForgeCbsLogTail {
 }
 
 
+function Get-WinForgeCbsMissingManifestCount {
+    <#
+    Quantos registros de pacote (.mum) e catálogos (.cat) faltando o CBS.log anotou desde $Since: as linhas "(p) MUM
+    Missing" e "(p) Catalog Missing" da verificação do DISM (o mesmo número que o resumo dele mostra). Nesse caso o dano está no
+    registro de pacotes de uma atualização já substituída: nem o Windows Update nem um ISO trazem esses arquivos, e o que
+    resolve é reinstalar o Windows por cima pelo Windows Update.
+    #>
+    param (
+        [string[]]$Lines = @(),
+        [Parameter(Mandatory)][datetime]$Since
+    )
+
+    $limit = $Since.AddSeconds(-2)
+    $current = $null
+    $count = 0
+
+    foreach ($line in $Lines) {
+        if ($line -match '^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})') {
+            try { $current = [datetime]::ParseExact($Matches[1], "yyyy-MM-dd HH:mm:ss", [System.Globalization.CultureInfo]::InvariantCulture) } catch { $current = $null }
+        }
+
+        if ($null -eq $current -or $current -lt $limit) { continue }
+
+        if ($line -match '\(p\)\s+(MUM|Catalog) Missing') { $count++ }
+    }
+
+    return $count
+}
+
+
 function Get-WinForgeSfcLogFileName {
     # O nome do arquivo numa linha [SR] do CBS.log, sem a pasta: "[l:16]'WSHost.exe' of ..." (Windows 10 e 11),
     # "[l:14{7}]"url.dll" of ..." (formato da documentação), "\??\C:\WINDOWS\WinStore\\WSHost.exe; ..." ou
@@ -292,14 +322,16 @@ function Get-WinForgeDismResult {
     $code = Format-WinForgeExitCode -ExitCode $ExitCode
     $internet = (Get-WinForgeText 'Confira a internet e o Windows Update (Atualizações > Instalar atualizações do Windows) e tente de novo.')
     $company = (Get-WinForgeText 'Num PC de empresa, fale com o suporte de TI.')
+    # Sem os arquivos pela internet, a saída é uma imagem do Windows guardada no PC (Get-WinForgeDismRepairSource).
+    $localSource = (Get-WinForgeText 'Outra saída: guarde o install.wim de um ISO oficial da mesma versão do Windows em {0}; o WinForge passa a usá-lo no reparo.' "$(Get-WinForgeDismRepairSourceFolder)")
 
     switch ($code) {
-        "0x800F081F" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'o DISM não encontrou os arquivos de que precisa para o reparo — erro {0}' "$code") -Data @{ Notes = @($internet) }) }
-        "0x800F0906" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'o DISM não conseguiu baixar os arquivos de que precisa para o reparo — erro {0}' "$code") -Data @{ Notes = @($internet) }) }
+        "0x800F081F" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'o DISM não encontrou os arquivos de que precisa para o reparo — erro {0}' "$code") -Data @{ Notes = @($internet, $localSource) }) }
+        "0x800F0906" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'o DISM não conseguiu baixar os arquivos de que precisa para o reparo — erro {0}' "$code") -Data @{ Notes = @($internet, $localSource) }) }
         "0x800F0907" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'uma política de rede impediu o DISM de baixar os arquivos do reparo — erro {0}' "$code") -Data @{ Notes = @($company) }) }
         "0x800F0954" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'o PC busca atualizações num servidor da empresa (WSUS), sem os arquivos do reparo — erro {0}' "$code") -Data @{ Notes = @($company, (Get-WinForgeText 'Num PC de casa, um bloqueador de atualizações pode ter feito isso: desfaça por ele e tente de novo.')) }) }
         "0x80070422" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'um serviço de que o DISM precisa está desativado (em geral, o Windows Update) — erro {0}' "$code") -Data @{ Notes = @((Get-WinForgeText 'Use Atualizações > Corrigir o Windows Update para religar o serviço.')) }) }
-        "0x800F0915" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'o DISM não encontrou em lugar nenhum os arquivos necessários para o reparo — erro {0}' "$code") -Data @{ Notes = @($internet, (Get-WinForgeText 'Se o erro persistir, instale as atualizações pendentes do Windows e tente de novo.')) }) }
+        "0x800F0915" { return (New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'o DISM não encontrou em lugar nenhum os arquivos necessários para o reparo — erro {0}' "$code") -Data @{ Notes = @($internet, (Get-WinForgeText 'Se o erro persistir, instale as atualizações pendentes do Windows e tente de novo.'), $localSource) }) }
     }
 
     # Operações do Windows esperando um reinício (0x800F0806 é o CBS_E_PENDING; 0x800F082F e o 3017 aparecem no mesmo
@@ -599,15 +631,152 @@ function Request-WinForgeRepairRestart {
 }
 
 
+# ---------------------------------------------------------------------------
+# Fonte local do reparo da imagem (DISM /Source)
+# ---------------------------------------------------------------------------
+
+function Get-WinForgeDismRepairSourceFolder {
+    # A pasta padrão da fonte local: %ProgramData%\WinForge\RepairSource. Fica na ProgramData (e não na pasta do usuário)
+    # porque o DISM roda como Administrador e a fonte vale para qualquer conta do PC.
+    return (Join-Path (Get-WinForgeProgramDataFolder) "WinForge\RepairSource")
+}
+
+
+function Test-WinForgeDismBuildCompatible {
+    <#
+    Se a build de uma imagem serve de fonte para a build instalada: a mesma build, ou builds da mesma base que só mudam por
+    um pacote de habilitação (Windows 10 2004 a 22H2; Windows 11 22H2/23H2; Windows 11 24H2/25H2).
+    #>
+    param (
+        [int]$ImageBuild,
+        [int]$InstalledBuild
+    )
+
+    if ($ImageBuild -le 0 -or $InstalledBuild -le 0) { return $false }
+    if ($ImageBuild -eq $InstalledBuild) { return $true }
+
+    foreach ($family in @(@(19041, 19042, 19043, 19044, 19045), @(22621, 22631), @(26100, 26200))) {
+        if ($family -contains $ImageBuild -and $family -contains $InstalledBuild) { return $true }
+    }
+
+    return $false
+}
+
+
+function Get-WinForgeDismRepairSource {
+    <#
+    Uma imagem do Windows guardada no PC (install.wim ou install.esd, de um ISO oficial da mesma versão) que o DISM
+    /RestoreHealth usa como fonte, junto com o Windows Update. Procura, nesta ordem: o caminho da preferência
+    DismRepairSource (um arquivo ou uma pasta) e a pasta padrão (Get-WinForgeDismRepairSourceFolder). Dentro do arquivo
+    vale o índice da mesma edição do Windows instalado (EditionID) e de uma build compatível; sem um que bata, não há
+    fonte, porque uma imagem de outra edição ou versão só faria o DISM falhar de novo.
+    Devolve @{ Argument; Path; Index; Name; Version } ou $null. Ler a imagem pede Administrador, como o próprio DISM.
+    #>
+    param ([string]$Path = "")
+
+    $candidates = @()
+
+    if ($Path) { $candidates += $Path }
+    else {
+        $configured = [string](Get-WinForgeSetting -Name "DismRepairSource" -Default "")
+        if ($configured) { $candidates += [Environment]::ExpandEnvironmentVariables($configured) }
+        $candidates += (Get-WinForgeDismRepairSourceFolder)
+    }
+
+    $files = @()
+
+    foreach ($candidate in $candidates) {
+        if (-not $candidate) { continue }
+
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $files += $candidate; continue }
+
+        if (Test-Path -LiteralPath $candidate -PathType Container) {
+            foreach ($name in @("install.wim", "install.esd", "sources\install.wim", "sources\install.esd")) {
+                $file = Join-Path $candidate $name
+                if (Test-Path -LiteralPath $file -PathType Leaf) { $files += $file }
+            }
+        }
+    }
+
+    if ($files.Count -eq 0) { return $null }
+
+    $edition = ""
+    $build = 0
+
+    try {
+        $current = Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" -ErrorAction Stop
+        $edition = [string]$current.EditionID
+        $build = [int]$current.CurrentBuild
+    }
+    catch {
+        Write-Verbose "Edição do Windows para a fonte do DISM: $($_.Exception.Message)"
+        return $null
+    }
+
+    foreach ($file in $files) {
+        try {
+            $images = @(Get-WindowsImage -ImagePath $file -ErrorAction Stop)
+        }
+        catch {
+            Write-Verbose "Imagem de reparo ilegível ($file): $($_.Exception.Message)"
+            continue
+        }
+
+        foreach ($image in $images) {
+            try {
+                $detail = Get-WindowsImage -ImagePath $file -Index ([int]$image.ImageIndex) -ErrorAction Stop
+            }
+            catch {
+                continue
+            }
+
+            $imageBuild = 0
+            try { $imageBuild = ([version][string]$detail.Version).Build } catch { $imageBuild = 0 }
+
+            if ([string]$detail.EditionId -ne $edition) { continue }
+            if (-not (Test-WinForgeDismBuildCompatible -ImageBuild $imageBuild -InstalledBuild $build)) { continue }
+
+            $kind = $(if ([System.IO.Path]::GetExtension($file) -eq ".esd") { "ESD" } else { "WIM" })
+
+            return [PSCustomObject]@{
+                Argument = "/Source:$($kind):$($file):$([int]$image.ImageIndex)"
+                Path     = $file
+                Index    = [int]$image.ImageIndex
+                Name     = [string]$detail.ImageName
+                Version  = [string]$detail.Version
+            }
+        }
+    }
+
+    return $null
+}
+
+
 function Invoke-WinForgeDism {
     param (
         [switch]$Embedded,
         [switch]$PassThru
     )
 
+    # Com os arquivos não encontrados, o CBS.log diz se o que falta é o registro de pacotes antigos (Get-WinForgeCbsMissingManifestCount):
+    # aí a saída é reinstalar o Windows por cima pelo Windows Update, e não a internet nem uma imagem guardada.
     $parser = {
-        param ($ExitCode, $Text)
-        Get-WinForgeDismResult -ExitCode $ExitCode -OutputText $Text
+        param ($ExitCode, $Text, $StartedAt)
+
+        $result = Get-WinForgeDismResult -ExitCode $ExitCode -OutputText $Text
+        $code = Format-WinForgeExitCode -ExitCode $ExitCode
+
+        if ($result.Kind -eq "Failed" -and $code -in @("0x800F081F", "0x800F0915") -and $StartedAt) {
+            $missing = 0
+            try { $missing = Get-WinForgeCbsMissingManifestCount -Lines (Read-WinForgeCbsLogTail) -Since $StartedAt } catch { $missing = 0 }
+
+            if ($missing -gt 0) {
+                $result = New-WinForgeResult -Kind Failed -Detail (Get-WinForgeText 'faltam {0} registros de pacotes de uma atualização antiga do Windows, que nem o Windows Update nem um ISO trazem — erro {1}' "$missing" "$code") `
+                    -Data @{ Notes = @((Get-WinForgeText 'Reinstale o Windows por cima, sem perder arquivos nem programas: Configurações > Sistema > Recuperação > Corrigir problemas usando o Windows Update > Reinstalar agora.'), (Get-WinForgeText 'O registro completo fica em {0}.' "$(Get-WinForgeCbsLogPath)")) }
+            }
+        }
+
+        $result
     }
 
     # A faixa: a imagem íntegra ou reparada (aí o próximo passo é o SFC, que tira dela os arquivos bons) e, com o Windows
@@ -632,11 +801,24 @@ function Invoke-WinForgeDism {
         }
     }
 
+    # Com uma imagem do Windows guardada no PC (Get-WinForgeDismRepairSource), o DISM tira dela os arquivos do reparo e
+    # só recorre ao Windows Update para o que faltar (sem /LimitAccess, de propósito).
+    $arguments = @("/Online", "/Cleanup-Image", "/RestoreHealth")
+    $description = (Get-WinForgeText 'Repara a imagem de componentes do Windows, pela internet, em 10 a 30 minutos.')
+    $source = $null
+
+    try { $source = Get-WinForgeDismRepairSource } catch { $source = $null }
+
+    if ($source) {
+        $arguments += $source.Argument
+        $description = (Get-WinForgeText 'Repara a imagem de componentes do Windows com a imagem guardada no PC ({0}) e, no que faltar, pela internet, em 10 a 30 minutos.' "$($source.Path)")
+    }
+
     Invoke-WinForgeTool `
         -Title (Get-WinForgeText 'Reparar imagem e componentes (DISM)') `
         -FilePath "dism.exe" `
-        -Arguments @("/Online", "/Cleanup-Image", "/RestoreHealth") `
-        -Description @((Get-WinForgeText 'Repara a imagem de componentes do Windows, pela internet, em 10 a 30 minutos.')) `
+        -Arguments $arguments `
+        -Description @($description) `
         -Warnings @((Get-WinForgeText 'Parar um tempo em 20% ou 62% é normal.')) `
         -Question (Get-WinForgeText 'Iniciar o reparo da imagem agora?') -YesLabel (Get-WinForgeText 'Reparar') -NoLabel (Get-WinForgeText 'Cancelar') `
         -BatteryNotice (Get-WinForgeText 'Ligue o carregador: o reparo da imagem pode levar até meia hora.') `
